@@ -2,14 +2,11 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Banknote,
   Clock,
-  CreditCard,
   FileText,
   MapPin,
   Phone,
   ShoppingBag,
-  Smartphone,
   User,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -28,11 +25,18 @@ export default function CheckoutView({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('UPI / Google Pay');
   const [errorMsg, setErrorMsg] = useState('');
+  const [invalidFields, setInvalidFields] = useState({});
 
   const currency = settings.currency_symbol || '₹';
   const etaInfo = getOrderEtaInfo(orderMode, settings);
+
+  const clearFieldError = (field) => {
+    if (invalidFields[field]) {
+      setInvalidFields((prev) => ({ ...prev, [field]: false }));
+    }
+    if (errorMsg) setErrorMsg('');
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -44,19 +48,46 @@ export default function CheckoutView({
       setErrorMsg('Sorry, the café is currently closed for new orders.');
       return;
     }
-    setErrorMsg('');
+
     const trimmedTable = tableNumber.trim();
+    const trimmedLocation = customerLocation.trim();
+    const trimmedName = customerName.trim();
+    const phoneDigits = customerPhone.replace(/\D/g, '');
+
+    const nextInvalid = {
+      tableNumber: orderMode === 'Dine-In' && !trimmedTable,
+      customerLocation: orderMode === 'Takeaway' && !trimmedLocation,
+      customerName: !trimmedName,
+      customerPhone: phoneDigits.length < 10,
+    };
+
+    if (Object.values(nextInvalid).some(Boolean)) {
+      setInvalidFields(nextInvalid);
+      if (nextInvalid.tableNumber) {
+        setErrorMsg('Please enter your Table Number to place a Dine-In order.');
+      } else if (nextInvalid.customerLocation) {
+        setErrorMsg('Please enter your Exact Location / Landmark for Takeaway.');
+      } else if (nextInvalid.customerName) {
+        setErrorMsg('Please enter your Name to place the order.');
+      } else {
+        setErrorMsg('Please enter a valid 10-digit Mobile Number to place the order.');
+      }
+      return;
+    }
+
+    setInvalidFields({});
+    setErrorMsg('');
     const orderType =
-      orderMode === 'Dine-In' && trimmedTable
+      orderMode === 'Dine-In'
         ? `Dine-In (Table ${trimmedTable})`
         : orderMode;
     onPlaceOrder({
-      customerName,
-      customerPhone,
+      customerName: trimmedName,
+      customerPhone: customerPhone.trim(),
       orderType,
-      customerLocation: orderMode === 'Takeaway' ? customerLocation.trim() : '',
+      customerLocation: orderMode === 'Takeaway' ? trimmedLocation : '',
       notes,
-      paymentMethod,
+      paymentMethod: '',
       estimatedTime: etaInfo?.summaryText || '',
       estimatedTimeLabel: etaInfo?.label || '',
     });
@@ -84,14 +115,20 @@ export default function CheckoutView({
 
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="flex flex-1 flex-col justify-between px-4 pb-6 pt-4"
       >
         <div className="space-y-5">
           {/* Order Type & Table */}
           <div>
-            <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#6C665E]">
-              Order Type
-            </h2>
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#6C665E]">
+                Order Type
+              </h2>
+              <span className="text-[11px] font-semibold text-[#B85028]">
+                * Required
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {[
                 { id: 'Dine-In', icon: UtensilsCrossed },
@@ -103,7 +140,15 @@ export default function CheckoutView({
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setOrderMode(opt.id)}
+                    onClick={() => {
+                      setOrderMode(opt.id);
+                      setInvalidFields((prev) => ({
+                        ...prev,
+                        tableNumber: false,
+                        customerLocation: false,
+                      }));
+                      if (errorMsg) setErrorMsg('');
+                    }}
                     className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
                       active
                         ? 'border-[#B85028] bg-[#B85028] text-white shadow-sm'
@@ -119,20 +164,36 @@ export default function CheckoutView({
             {orderMode === 'Dine-In' ? (
               <input
                 type="text"
+                required
                 value={tableNumber}
-                onChange={(e) => setTableNumber(e.target.value)}
-                placeholder="Table Number"
-                className="mt-2.5 w-full rounded-xl border border-[#E7E2D9] bg-white px-3.5 py-2.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
+                onChange={(e) => {
+                  setTableNumber(e.target.value);
+                  clearFieldError('tableNumber');
+                }}
+                placeholder="Table Number *"
+                className={`mt-2.5 w-full rounded-xl border px-3.5 py-2.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
+                  invalidFields.tableNumber
+                    ? 'border-rose-400 bg-rose-50/60'
+                    : 'border-[#E7E2D9] bg-white'
+                }`}
               />
             ) : (
               <div className="relative mt-2.5">
                 <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C665E]" />
                 <input
                   type="text"
+                  required
                   value={customerLocation}
-                  onChange={(e) => setCustomerLocation(e.target.value)}
-                  placeholder="Exact Location / Landmark"
-                  className="w-full rounded-xl border border-[#E7E2D9] bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
+                  onChange={(e) => {
+                    setCustomerLocation(e.target.value);
+                    clearFieldError('customerLocation');
+                  }}
+                  placeholder="Exact Location / Landmark *"
+                  className={`w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
+                    invalidFields.customerLocation
+                      ? 'border-rose-400 bg-rose-50/60'
+                      : 'border-[#E7E2D9] bg-white'
+                  }`}
                 />
               </div>
             )}
@@ -152,18 +213,31 @@ export default function CheckoutView({
 
           {/* Your Details */}
           <div>
-            <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#6C665E]">
-              Your Details
-            </h2>
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#6C665E]">
+                Your Details
+              </h2>
+              <span className="text-[11px] font-semibold text-[#B85028]">
+                Name &amp; Mobile Required
+              </span>
+            </div>
             <div className="space-y-2.5">
               <div className="relative">
                 <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C665E]" />
                 <input
                   type="text"
+                  required
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Name"
-                  className="w-full rounded-xl border border-[#E7E2D9] bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    clearFieldError('customerName');
+                  }}
+                  placeholder="Full Name *"
+                  className={`w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
+                    invalidFields.customerName
+                      ? 'border-rose-400 bg-rose-50/60'
+                      : 'border-[#E7E2D9] bg-white'
+                  }`}
                 />
               </div>
 
@@ -171,10 +245,19 @@ export default function CheckoutView({
                 <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C665E]" />
                 <input
                   type="tel"
+                  required
+                  inputMode="tel"
                   value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="Phone Number"
-                  className="w-full rounded-xl border border-[#E7E2D9] bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
+                  onChange={(e) => {
+                    setCustomerPhone(e.target.value);
+                    clearFieldError('customerPhone');
+                  }}
+                  placeholder="Mobile Number (10 digits) *"
+                  className={`w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
+                    invalidFields.customerPhone
+                      ? 'border-rose-400 bg-rose-50/60'
+                      : 'border-[#E7E2D9] bg-white'
+                  }`}
                 />
               </div>
 
@@ -213,50 +296,9 @@ export default function CheckoutView({
             </div>
           </div>
 
-          {/* Payment Method Preference */}
-          <div>
-            <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#6C665E]">
-              Payment Method
-            </h2>
-            <div className="space-y-2 rounded-2xl border border-[#E7E2D9] bg-white p-2">
-              {[
-                { id: 'UPI / Google Pay', icon: Smartphone },
-                { id: 'Card Payment', icon: CreditCard },
-                { id: 'Pay at Counter (Cash)', icon: Banknote },
-              ].map((method) => {
-                const Icon = method.icon;
-                const active = paymentMethod === method.id;
-                return (
-                  <button
-                    key={method.id}
-                    type="button"
-                    onClick={() => setPaymentMethod(method.id)}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition ${
-                      active
-                        ? 'bg-[#EBF3EE] text-[#1F1D1A]'
-                        : 'text-[#6C665E] hover:bg-[#F8F6F1]'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-4 w-4 items-center justify-center rounded-full border ${
-                        active ? 'border-[#2E5A44]' : 'border-[#C2BBB0]'
-                      }`}
-                    >
-                      {active && (
-                        <span className="h-2 w-2 rounded-full bg-[#2E5A44]" />
-                      )}
-                    </span>
-                    <Icon className="h-4 w-4 text-[#2E5A44]" />
-                    <span>{method.id}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 px-1 text-xs leading-relaxed text-[#6C665E]">
-              Your order &amp; payment choice will open in WhatsApp to send directly to
-              the café.
-            </p>
-          </div>
+          <p className="px-1 text-xs leading-relaxed text-[#6C665E]">
+            Your order will open in WhatsApp to send directly to the café.
+          </p>
 
           {errorMsg && (
             <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
