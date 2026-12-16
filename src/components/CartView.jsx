@@ -296,8 +296,8 @@ const CartView = memo(function CartView({
               <ArrowRight className="h-4 w-4" />
             </button>
 
-            {/* Promo Code Pill (only shown when enabled by Admin) */}
-            {promoEnabled && expectedCode && discountPercent > 0 && (
+            {/* Promo Code Pill (only shown when enabled by Admin and order exceeds minimum) */}
+            {promoEnabled && expectedCode && discountPercent > 0 && isPromoEligible && (
               <div>
                 <button
                   type="button"
