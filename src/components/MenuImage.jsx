@@ -12,8 +12,17 @@ const MenuImage = memo(function MenuImage({
   className = '',
   imgClassName = '',
   containPaddingClass = '',
+  onImageLoad,
 }) {
   const isContain = fit === 'contain';
+  const handleLoad = onImageLoad
+    ? (e) => {
+        const { naturalWidth, naturalHeight } = e.currentTarget;
+        if (naturalWidth && naturalHeight) {
+          onImageLoad({ naturalWidth, naturalHeight });
+        }
+      }
+    : undefined;
 
   if (isContain) {
     return (
@@ -31,6 +40,7 @@ const MenuImage = memo(function MenuImage({
           alt={alt}
           loading={lazy ? 'lazy' : undefined}
           decoding="async"
+          onLoad={handleLoad}
           style={{ objectPosition: position || 'center' }}
           className={`relative z-[1] h-full w-full ${CONTAIN_MASK_CLASS} ${containPaddingClass} ${imgClassName}`}
         />
@@ -45,6 +55,7 @@ const MenuImage = memo(function MenuImage({
         alt={alt}
         loading={lazy ? 'lazy' : undefined}
         decoding="async"
+        onLoad={handleLoad}
         style={{ objectPosition: position || 'center' }}
         className={`h-full w-full object-cover ${imgClassName}`}
       />

@@ -45,3 +45,38 @@
 .animate-fade-in {
   animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@media print {
+  @page {
+    margin: 0.4in;
+  }
+
+  body {
+    background: #1C1917 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-qr-standee,
+  #printable-qr-standee * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #printable-qr-standee {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}

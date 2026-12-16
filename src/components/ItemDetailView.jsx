@@ -84,6 +84,7 @@ const ItemDetailView = memo(function ItemDetailView({
   const [itemNote, setItemNote] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [addedPairs, setAddedPairs] = useState({});
+  const [loadedHero, setLoadedHero] = useState(null);
 
   const selectedVariant = variants[selectedVariantIdx] || null;
   const selectedAddons = useMemo(
@@ -162,19 +163,36 @@ const ItemDetailView = memo(function ItemDetailView({
   };
 
   const heroImage = item.image_url || fallbackImage;
+  const naturalRatio =
+    loadedHero && loadedHero.src === heroImage ? loadedHero.ratio : null;
   const categoryName =
     categoryById?.get(item.category_id)?.name?.trim().toLowerCase() || '';
   const isColdDrink =
-    categoryName === 'cold drink' || item.category_id === 'cat-cold-drink';
+    categoryName === 'cold drink' ||
+    categoryName === 'cold drinks' ||
+    item.category_id === 'cat-cold-drink';
+  const hasExplicitLandscape =
+    item.image_aspect === '3/2' || item.image_aspect === '4/3';
+  const hasExplicitPortrait =
+    item.image_aspect === '2/3' || item.image_aspect === '4/5';
+  const isAutoPortrait =
+    Boolean(item.image_url) &&
+    !item.image_aspect &&
+    naturalRatio !== null &&
+    naturalRatio < 0.95;
   const isPortraitHero =
     Boolean(item.image_url) &&
-    (item.image_aspect === '2/3' ||
-      item.image_aspect === '4/5' ||
-      categoryName === 'dessert shake' ||
-      categoryName === 'cold coffee');
+    (hasExplicitPortrait ||
+      (!hasExplicitLandscape &&
+        (isColdDrink ||
+          categoryName === 'dessert shake' ||
+          categoryName === 'cold coffee' ||
+          isAutoPortrait)));
   const isContainHero =
     Boolean(item.image_url) &&
-    (item.image_fit === 'contain' || (isColdDrink && isPortraitHero));
+    (item.image_fit === 'contain' ||
+      (isColdDrink && !hasExplicitLandscape) ||
+      (isAutoPortrait && naturalRatio < 0.85));
   const prefConfig = useMemo(
     () => getPreferenceConfig(categoryName, item.name || ''),
     [categoryName, item.name]
@@ -197,13 +215,21 @@ const ItemDetailView = memo(function ItemDetailView({
             alt={item.name}
             fit={isContainHero ? 'contain' : 'cover'}
             position={
-              item.image_position ||
-              (isPortraitHero ? '50% 25%' : fallbackPosition) ||
-              'center'
+              isContainHero
+                ? 'center'
+                : item.image_position ||
+                  (isPortraitHero ? '50% 25%' : fallbackPosition) ||
+                  'center'
             }
             lazy={false}
+            onImageLoad={({ naturalWidth, naturalHeight }) =>
+              setLoadedHero({
+                src: heroImage,
+                ratio: naturalWidth / naturalHeight,
+              })
+            }
             className="h-full w-full"
-            containPaddingClass="px-6 pt-2 pb-6"
+            containPaddingClass="px-6 pt-3 pb-7"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[#E89B7B]">

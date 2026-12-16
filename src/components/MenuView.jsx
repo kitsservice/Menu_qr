@@ -24,6 +24,8 @@ const ASPECT_CLASS_BY_RATIO = {
 };
 
 const CATEGORY_DEFAULT_ASPECT = {
+  'cold drink': '2/3',
+  'cold drinks': '2/3',
   'dessert shake': '2/3',
   'cold coffee': '4/5',
 };
@@ -332,11 +334,21 @@ const MenuView = memo(function MenuView({
                     (item.variants?.length || 0) > 0 || (item.addons?.length || 0) > 0;
                   const qtyInCart = cartQtyByItemId.get(item.id) || 0;
                   const hasImage = Boolean(item.image_url?.trim());
+                  const catLower = category.name.trim().toLowerCase();
+                  const isColdDrink =
+                    catLower === 'cold drink' ||
+                    catLower === 'cold drinks' ||
+                    category.id === 'cat-cold-drink';
                   const imageAspect =
                     item.image_aspect ||
-                    CATEGORY_DEFAULT_ASPECT[category.name.trim().toLowerCase()] ||
+                    CATEGORY_DEFAULT_ASPECT[catLower] ||
                     '';
                   const aspectClass = ASPECT_CLASS_BY_RATIO[imageAspect] || 'h-24';
+                  const cardFit =
+                    item.image_fit === 'contain' ||
+                    (isColdDrink && !item.image_aspect)
+                      ? 'contain'
+                      : item.image_fit;
 
                   const actionControl = soldOut ? (
                     <span className="inline-block rounded-full border border-stone-300 bg-stone-100 px-3 py-1 text-[10px] font-bold text-stone-600 shadow-sm">
@@ -443,13 +455,14 @@ const MenuView = memo(function MenuView({
                           <MenuImage
                             src={item.image_url}
                             alt={item.name}
-                            fit={item.image_fit}
+                            fit={cardFit}
                             position={item.image_position}
+                            containPaddingClass="px-1.5 pt-1 pb-4"
                             className={`w-24 rounded-2xl ring-1 ring-[#E7E2D9] sm:w-26 ${
                               imageAspect
                                 ? aspectClass
-                                : item.image_fit === 'contain'
-                                  ? 'h-28 pb-3'
+                                : cardFit === 'contain'
+                                  ? 'h-28'
                                   : aspectClass
                             }`}
                             imgClassName="transition duration-300 group-hover:scale-105"

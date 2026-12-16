@@ -225,7 +225,11 @@ export default function AdminItemModal({
                   <img
                     src={imageUrl}
                     alt="Preview"
-                    className="h-16 w-16 shrink-0 rounded-xl bg-stone-100 object-cover ring-1 ring-stone-200"
+                    className={`h-16 w-16 shrink-0 rounded-xl ring-1 ring-stone-200 ${
+                      imageFit === 'contain'
+                        ? 'bg-[#E6E7E9] object-contain p-1'
+                        : 'bg-stone-100 object-cover'
+                    }`}
                   />
                 )}
                 <div className="flex-1 space-y-2">
@@ -271,7 +275,7 @@ export default function AdminItemModal({
                     onChange={(e) => setImageAspect(e.target.value)}
                     className="w-full rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs text-stone-800 outline-none focus:border-[#B85028] focus:bg-white"
                   >
-                    <option value="">Auto (Default Square)</option>
+                    <option value="">Auto (Smart by Category)</option>
                     <option value="2/3">Tall Portrait (2:3 — Bottles / Shakes)</option>
                     <option value="4/5">Portrait (4:5 — Coffee / Drinks)</option>
                     <option value="3/2">Landscape (3:2 — Wide Cans / Plates)</option>
