@@ -769,7 +769,7 @@ export default function AdminDashboard() {
       : 'Back to Menu Items';
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] text-stone-900 lg:flex">
+    <div className="min-h-screen overflow-x-hidden bg-[#F7F6F3] text-stone-900 lg:flex">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-stone-200 lg:bg-white">
         <div className="flex h-16 items-center gap-3 border-b border-stone-100 px-5">
@@ -871,30 +871,56 @@ export default function AdminDashboard() {
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* Top Header Bar */}
         <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
-              {canGoBack && (
-                <button
-                  type="button"
-                  onClick={handleGoBack}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:bg-stone-50 hover:text-stone-900"
-                  title={backLabel}
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{backLabel}</span>
-                  <span className="sm:hidden">Back</span>
-                </button>
-              )}
-              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B85028] text-white ${canGoBack ? 'hidden' : 'lg:hidden'}`}>
-                <Store className="h-4 w-4" />
+          <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-3.5">
+            <div className="flex items-center justify-between gap-2 sm:min-w-0 sm:flex-1">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                {canGoBack && (
+                  <button
+                    type="button"
+                    onClick={handleGoBack}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 shadow-2xs transition hover:bg-stone-50 hover:text-stone-900 sm:px-3"
+                    title={backLabel}
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{backLabel}</span>
+                    <span className="sm:hidden">Back</span>
+                  </button>
+                )}
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B85028] text-white ${canGoBack ? 'hidden' : 'lg:hidden'}`}>
+                  <Store className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="truncate text-base font-bold tracking-tight text-stone-900 sm:text-lg">
+                    {currentMeta.title}
+                  </h1>
+                  <p className="hidden truncate text-xs text-stone-500 sm:block">
+                    {currentMeta.subtitle}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h1 className="truncate text-base font-bold tracking-tight text-stone-900 sm:text-lg">
-                  {currentMeta.title}
-                </h1>
-                <p className="hidden truncate text-xs text-stone-500 sm:block">
-                  {currentMeta.subtitle}
-                </p>
+
+              {/* Compact Mobile Utility Buttons */}
+              <div className="flex shrink-0 items-center gap-1.5 sm:hidden">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-700 transition hover:bg-stone-50"
+                  title="View Live Menu"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Menu</span>
+                </Link>
+
+                {isFirebaseConfigured && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center justify-center rounded-xl border border-stone-200 bg-white p-1.5 text-stone-700 transition hover:bg-stone-50"
+                    title="Sign Out"
+                    aria-label="Sign Out"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -905,14 +931,14 @@ export default function AdminDashboard() {
                 onClick={handleTogglePromoToday}
                 disabled={Boolean(togglingField)}
                 title="Click to enable or disable today's promo code for customers"
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition sm:px-3 sm:py-1.5 sm:text-xs ${
                   isPromoActiveToday
                     ? 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
                     : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
                 }`}
               >
-                <Tag className="h-3.5 w-3.5" />
-                <span>
+                <Tag className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">
                   {isPromoActiveToday
                     ? `Promo: ${settings.promo_code.trim().toUpperCase()} (${settings.promo_discount_percent}%)`
                     : 'Promo: Off Today'}
@@ -925,14 +951,14 @@ export default function AdminDashboard() {
                 onClick={handleToggleCafeOpen}
                 disabled={Boolean(togglingField)}
                 title="Click to open or pause incoming WhatsApp orders"
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${
                   isCafeOpen
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                     : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     isCafeOpen ? 'bg-emerald-500' : 'bg-rose-500'
                   }`}
                 />
@@ -941,7 +967,7 @@ export default function AdminDashboard() {
 
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 lg:hidden"
+                className="hidden items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 sm:inline-flex lg:hidden"
               >
                 <Eye className="h-3.5 w-3.5" />
                 Live Menu
@@ -951,7 +977,7 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 lg:hidden"
+                  className="hidden items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 sm:inline-flex lg:hidden"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign Out
@@ -1224,7 +1250,7 @@ export default function AdminDashboard() {
                         setEditingItem(null);
                         setShowItemModal(true);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#B85028] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9F421E]"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#B85028] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9F421E] sm:flex-none"
                     >
                       <Plus className="h-4 w-4" />
                       Add Menu Item
@@ -1859,7 +1885,7 @@ export default function AdminDashboard() {
                           jumpToCategoryMenu(cat.id);
                         }
                       }}
-                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#B85028]/50 hover:shadow-sm"
+                      className="group flex cursor-pointer flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs transition hover:border-[#B85028]/50 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3.5">
                         {cat.image_url ? (
@@ -1884,7 +1910,7 @@ export default function AdminDashboard() {
                           </h4>
                           <p className="mt-0.5 text-xs text-stone-500">
                             {itemCountByCategory.get(cat.id) || 0} items
-                            <span className="ml-1.5 font-semibold text-[#B85028] opacity-0 transition group-hover:opacity-100">
+                            <span className="ml-1.5 hidden font-semibold text-[#B85028] opacity-0 transition group-hover:opacity-100 sm:inline">
                               • View menu →
                             </span>
                           </p>
@@ -1892,7 +1918,7 @@ export default function AdminDashboard() {
                       </div>
 
                       <div
-                        className="flex shrink-0 items-center gap-1.5"
+                        className="flex flex-wrap items-center gap-1.5 sm:shrink-0"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5">
@@ -2441,18 +2467,18 @@ export default function AdminDashboard() {
               </div>
 
               {/* Save Settings Bar */}
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3.5 shadow-xs">
+              <div className="flex flex-col-reverse gap-2.5 rounded-2xl border border-stone-200 bg-white px-4 py-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <button
                   type="button"
                   onClick={handleGoBack}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50 sm:w-auto"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   {backLabel}
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#B85028] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9F421E]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#B85028] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9F421E] sm:w-auto"
                 >
                   <Save className="h-4 w-4" />
                   {settingsSaved ? 'Settings Saved!' : 'Save All Settings'}

@@ -120,22 +120,22 @@ export default function AdminItemModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 hover:text-stone-900"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 hover:text-stone-900"
               aria-label="Back to menu items"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Back
             </button>
-            <div>
-              <h3 className="text-base font-bold tracking-tight text-stone-900">
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-bold tracking-tight text-stone-900 sm:text-base">
                 {isEditing ? 'Edit Menu Item' : 'Add Menu Item'}
               </h3>
-              <p className="text-xs text-stone-500">
+              <p className="hidden text-xs text-stone-500 sm:block">
                 Changes appear immediately on customer QR menus.
               </p>
             </div>
@@ -151,7 +151,7 @@ export default function AdminItemModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto bg-[#F7F6F3]/70 p-6">
+          <div className="flex-1 space-y-4 overflow-y-auto bg-[#F7F6F3]/70 p-4 sm:p-6">
             {/* Name & Price */}
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
@@ -351,7 +351,7 @@ export default function AdminItemModal({
                           updateOptionRow(setVariants, idx, 'name', e.target.value, 'priceDelta')
                         }
                         placeholder="Option name (e.g. Large)"
-                        className="flex-1 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
+                        className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
                       />
                       <input
                         type="number"
@@ -360,7 +360,7 @@ export default function AdminItemModal({
                           updateOptionRow(setVariants, idx, 'priceDelta', e.target.value, 'priceDelta')
                         }
                         placeholder="+0"
-                        className="w-24 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
+                        className="w-20 shrink-0 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white sm:w-24"
                       />
                       <button
                         type="button"
@@ -405,7 +405,7 @@ export default function AdminItemModal({
                           updateOptionRow(setAddons, idx, 'name', e.target.value, 'price')
                         }
                         placeholder="Add-on name (e.g. Extra Cheese)"
-                        className="flex-1 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
+                        className="min-w-0 flex-1 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
                       />
                       <input
                         type="number"
@@ -414,7 +414,7 @@ export default function AdminItemModal({
                           updateOptionRow(setAddons, idx, 'price', e.target.value, 'price')
                         }
                         placeholder="50"
-                        className="w-24 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white"
+                        className="w-20 shrink-0 rounded-lg border border-stone-200 bg-stone-50/70 px-2.5 py-1.5 text-xs outline-none focus:border-[#B85028] focus:bg-white sm:w-24"
                       />
                       <button
                         type="button"
@@ -436,7 +436,7 @@ export default function AdminItemModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-stone-100 bg-white px-6 py-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-stone-100 bg-white px-4 py-3.5 sm:px-6 sm:py-4">
             <button
               type="button"
               onClick={onClose}
