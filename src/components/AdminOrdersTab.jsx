@@ -47,6 +47,11 @@ const STATUS_CONFIG = {
   },
 };
 
+function formatDialHref(phone) {
+  const cleaned = String(phone || '').replace(/[^\d+]/g, '');
+  return cleaned ? `tel:${cleaned}` : '';
+}
+
 export default function AdminOrdersTab({
   orders = [],
   ordersError = '',
@@ -173,6 +178,7 @@ export default function AdminOrdersTab({
           {filteredOrders.map((order) => {
             const status = order.status || 'new';
             const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.new;
+            const dialHref = formatDialHref(order.customerPhone);
             const createdDate = order.createdAt ? new Date(order.createdAt) : null;
             const timeLabel =
               createdDate && !Number.isNaN(createdDate.getTime())
@@ -215,10 +221,20 @@ export default function AdminOrdersTab({
                         </span>
                       )}
                       {order.customerPhone && (
-                        <span className="inline-flex items-center gap-1">
-                          <Phone className="h-3 w-3" />
-                          {order.customerPhone}
-                        </span>
+                        dialHref ? (
+                          <a
+                            href={dialHref}
+                            className="inline-flex items-center gap-1 font-semibold text-[#2E5A44] hover:underline"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {order.customerPhone}
+                          </a>
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="h-3 w-3" />
+                            {order.customerPhone}
+                          </span>
+                        )
                       )}
                       {order.customerLocation && (
                         <span className="inline-flex items-center gap-1">
@@ -286,6 +302,16 @@ export default function AdminOrdersTab({
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {cfg.nextLabel}
                       </button>
+                    )}
+                    {dialHref && (
+                      <a
+                        href={dialHref}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8DFCE] bg-[#EEF5F0] px-3 py-1.5 text-xs font-semibold text-[#2E5A44] transition hover:bg-[#E1EFE5]"
+                        title={`Call ${order.customerPhone}`}
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        Call
+                      </a>
                     )}
                     {status !== 'cancelled' && status !== 'completed' && (
                       <button

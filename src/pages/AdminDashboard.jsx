@@ -36,7 +36,6 @@ import {
   Store,
   Tag,
   Trash2,
-  Wifi,
 } from 'lucide-react';
 import { getFirebaseAuth, isFirebaseConfigured } from '../lib/firebase';
 import { useMenuData } from '../hooks/useMenuData';
@@ -2255,7 +2254,7 @@ export default function AdminDashboard() {
                         />
                       </label>
 
-                      <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                           <label className="mb-1.5 block text-xs font-semibold text-stone-700">
                             GST %
@@ -2292,7 +2291,7 @@ export default function AdminDashboard() {
                                 promo_code: e.target.value.toUpperCase(),
                               })
                             }
-                            placeholder="RCX10"
+                            placeholder="RCX15"
                             className={`${INPUT_CLASS} uppercase disabled:cursor-not-allowed`}
                           />
                         </div>
@@ -2309,7 +2308,7 @@ export default function AdminDashboard() {
                             min="0"
                             max="100"
                             disabled={settingsForm.promo_enabled === false}
-                            value={settingsForm.promo_discount_percent ?? 10}
+                            value={settingsForm.promo_discount_percent ?? 15}
                             onChange={(e) =>
                               setSettingsForm({
                                 ...settingsForm,
@@ -2321,51 +2320,51 @@ export default function AdminDashboard() {
                             className={`${INPUT_CLASS} disabled:cursor-not-allowed`}
                           />
                         </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-                    <div className="mb-4 flex items-center gap-2 border-b border-stone-100 pb-3">
-                      <Wifi className="h-4 w-4 text-[#B85028]" />
-                      <h2 className="text-sm font-bold text-stone-900">
-                        Guest Wi-Fi
-                      </h2>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-stone-700">
-                          Network Name
-                        </label>
-                        <input
-                          type="text"
-                          value={settingsForm.wifi_name || ''}
-                          onChange={(e) =>
-                            setSettingsForm({
-                              ...settingsForm,
-                              wifi_name: e.target.value,
-                            })
+                        <div
+                          className={
+                            settingsForm.promo_enabled === false ? 'opacity-50' : ''
                           }
-                          className={INPUT_CLASS}
-                        />
+                        >
+                          <label className="mb-1.5 block text-xs font-semibold text-stone-700">
+                            Min Order Above ({currency})
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            disabled={settingsForm.promo_enabled === false}
+                            value={settingsForm.promo_min_order ?? 249}
+                            onChange={(e) =>
+                              setSettingsForm({
+                                ...settingsForm,
+                                promo_min_order: Number(e.target.value || 0),
+                              })
+                            }
+                            placeholder="249"
+                            className={`${INPUT_CLASS} disabled:cursor-not-allowed`}
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-stone-700">
-                          Password
-                        </label>
-                        <input
-                          type="text"
-                          value={settingsForm.wifi_password || ''}
-                          onChange={(e) =>
-                            setSettingsForm({
-                              ...settingsForm,
-                              wifi_password: e.target.value,
-                            })
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
+                      {settingsForm.promo_enabled !== false &&
+                        settingsForm.promo_code?.trim() && (
+                          <p className="text-[11px] text-stone-500">
+                            Rule: Customers{' '}
+                            {Number(settingsForm.promo_min_order ?? 249) > 0
+                              ? `ordering above ${formatCurrency(
+                                  Number(settingsForm.promo_min_order ?? 249),
+                                  currency
+                                )}`
+                              : 'on any order'}{' '}
+                            get{' '}
+                            <strong>
+                              {Number(settingsForm.promo_discount_percent ?? 15)}% off
+                            </strong>{' '}
+                            with code{' '}
+                            <strong className="uppercase">
+                              {settingsForm.promo_code.trim()}
+                            </strong>
+                            .
+                          </p>
+                        )}
                     </div>
                   </div>
                 </div>

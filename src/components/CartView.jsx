@@ -39,24 +39,34 @@ const CartView = memo(function CartView({
   const discountPercent = promoEnabled
     ? Number(settings.promo_discount_percent || 0)
     : 0;
+  const minOrder = promoEnabled ? Number(settings.promo_min_order ?? 249) : 0;
   const gstPercent = Number(settings.gst_percent ?? 0);
 
-  const isPromoActive =
+  const subtotal = useMemo(
+    () => cart.reduce((sum, entry) => sum + entry.unitPrice * entry.quantity, 0),
+    [cart]
+  );
+
+  const isPromoEligible = minOrder <= 0 || subtotal > minOrder;
+  const isCodeMatched =
     Boolean(appliedPromo) &&
     Boolean(expectedCode) &&
     appliedPromo.toUpperCase() === expectedCode;
+  const isPromoActive = isCodeMatched && isPromoEligible;
+  const amountNeeded =
+    minOrder > 0 && subtotal <= minOrder
+      ? Math.max(1, Math.floor(minOrder) + 1 - subtotal)
+      : 0;
 
-  const { subtotal, gstAmount, discountAmount, total } = useMemo(() => {
-    const sub = cart.reduce((sum, entry) => sum + entry.unitPrice * entry.quantity, 0);
-    const gst = Math.round((sub * gstPercent) / 100);
-    const discount = isPromoActive ? Math.round((sub * discountPercent) / 100) : 0;
+  const { gstAmount, discountAmount, total } = useMemo(() => {
+    const gst = Math.round((subtotal * gstPercent) / 100);
+    const discount = isPromoActive ? Math.round((subtotal * discountPercent) / 100) : 0;
     return {
-      subtotal: sub,
       gstAmount: gst,
       discountAmount: discount,
-      total: Math.max(0, sub + gst - discount),
+      total: Math.max(0, subtotal + gst - discount),
     };
-  }, [cart, gstPercent, isPromoActive, discountPercent]);
+  }, [subtotal, gstPercent, isPromoActive, discountPercent]);
 
   const handlePromoSubmit = (e) => {
     e.preventDefault();
@@ -67,12 +77,21 @@ const CartView = memo(function CartView({
       return;
     }
     if (expectedCode && cleaned === expectedCode) {
+      if (!isPromoEligible) {
+        onApplyPromo('');
+        setPromoMsg(
+          `Orders above ${formatCurrency(minOrder, currency)} required for ${cleaned} (${discountPercent}% off). Add ${formatCurrency(amountNeeded, currency)} more!`
+        );
+        return;
+      }
       onApplyPromo(cleaned);
       setPromoMsg(`Applied ${cleaned} (${discountPercent}% off)!`);
     } else {
       setPromoMsg(
         expectedCode
-          ? `Invalid code. Try ${expectedCode} for ${discountPercent}% off!`
+          ? minOrder > 0
+            ? `Invalid code. Use ${expectedCode} on orders above ${formatCurrency(minOrder, currency)} for ${discountPercent}% off.`
+            : `Invalid code. Try ${expectedCode} for ${discountPercent}% off!`
           : 'No promo codes active today.'
       );
     }
@@ -283,16 +302,20 @@ const CartView = memo(function CartView({
                 <button
                   type="button"
                   onClick={() => setPromoOpen((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-2xl border border-[#E7E2D9] bg-white px-4 py-3 text-xs font-bold text-[#1F1D1A] transition hover:bg-[#F3EFE6]/60"
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#E7E2D9] bg-white px-4 py-3 text-xs font-bold text-[#1F1D1A] transition hover:bg-[#F3EFE6]/60"
                 >
-                  <span className="flex items-center gap-2">
-                    <Gift className="h-4 w-4 text-[#2E5A44]" />
-                    {isPromoActive
-                      ? `Promo Applied: ${appliedPromo}`
-                      : 'Apply Promo Code'}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Gift className="h-4 w-4 shrink-0 text-[#2E5A44]" />
+                    <span className="truncate">
+                      {isPromoActive
+                        ? `Promo Applied: ${appliedPromo} (${discountPercent}% off)`
+                        : minOrder > 0
+                          ? `Apply Promo Code (Above ${formatCurrency(minOrder, currency)} • ${discountPercent}% off)`
+                          : `Apply Promo Code (${discountPercent}% off)`}
+                    </span>
                   </span>
                   <ChevronRight
-                    className={`h-4 w-4 text-[#6C665E] transition ${
+                    className={`h-4 w-4 shrink-0 text-[#6C665E] transition ${
                       promoOpen ? 'rotate-90' : ''
                     }`}
                   />
@@ -304,23 +327,34 @@ const CartView = memo(function CartView({
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder={`Enter code (e.g. ${expectedCode})`}
-                      className="flex-1 rounded-xl border border-[#DFD8CE] bg-white px-3 py-2 text-xs uppercase outline-none focus:border-[#B85028]"
+                      placeholder={`Enter code (${expectedCode})`}
+                      className="min-w-0 flex-1 rounded-xl border border-[#DFD8CE] bg-white px-3 py-2 text-xs uppercase outline-none focus:border-[#B85028]"
                     />
                     <button
                       type="submit"
-                      className="rounded-xl bg-[#2E5A44] px-4 py-2 text-xs font-bold text-white"
+                      className="shrink-0 rounded-xl bg-[#2E5A44] px-4 py-2 text-xs font-bold text-white"
                     >
                       Apply
                     </button>
                   </form>
                 )}
 
-                {promoMsg && (
-                  <p className="mt-1.5 px-1 text-[11px] font-semibold text-[#2E5A44]">
+                {isCodeMatched && !isPromoEligible ? (
+                  <p className="mt-1.5 px-1 text-[11px] font-semibold text-rose-700">
+                    Promo {expectedCode} requires an order above{' '}
+                    {formatCurrency(minOrder, currency)}. Add{' '}
+                    {formatCurrency(amountNeeded, currency)} more to unlock{' '}
+                    {discountPercent}% off.
+                  </p>
+                ) : promoMsg ? (
+                  <p
+                    className={`mt-1.5 px-1 text-[11px] font-semibold ${
+                      isPromoActive ? 'text-[#2E5A44]' : 'text-rose-700'
+                    }`}
+                  >
                     {promoMsg}
                   </p>
-                )}
+                ) : null}
               </div>
             )}
           </div>
