@@ -7,13 +7,13 @@ import {
   Minus,
   Plus,
   Search,
-  ShoppingBag,
   SlidersHorizontal,
   Star,
   X,
 } from 'lucide-react';
 import VegBadge from './VegBadge';
 import MenuImage from './MenuImage';
+import MiniCartBar from './MiniCartBar';
 import { formatCurrency } from '../utils/whatsapp';
 
 const ASPECT_CLASS_BY_RATIO = {
@@ -439,13 +439,13 @@ const MenuView = memo(function MenuView({
 
                       {/* Right: Framed Photo (if present) OR Compact ADD Pill */}
                       {hasImage ? (
-                        <div className="relative flex w-26 shrink-0 flex-col items-center justify-center">
+                        <div className="relative flex w-24 shrink-0 flex-col items-center justify-center sm:w-26">
                           <MenuImage
                             src={item.image_url}
                             alt={item.name}
                             fit={item.image_fit}
                             position={item.image_position}
-                            className={`w-26 rounded-2xl ring-1 ring-[#E7E2D9] ${
+                            className={`w-24 rounded-2xl ring-1 ring-[#E7E2D9] sm:w-26 ${
                               imageAspect
                                 ? aspectClass
                                 : item.image_fit === 'contain'
@@ -469,33 +469,12 @@ const MenuView = memo(function MenuView({
       </div>
 
       {/* Floating Mini Cart Strip */}
-      {cartCount > 0 && (
-        <div className="sticky bottom-16 z-30 px-4 pb-2">
-          <button
-            type="button"
-            onClick={onOpenCart}
-            className="flex w-full items-center justify-between rounded-2xl bg-[#1F1D1A] px-4 py-3 text-[#FAF8F4] shadow-xl ring-1 ring-white/10 transition hover:bg-[#2C2925] active:scale-[0.99]"
-          >
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2E5A44] text-white">
-                <ShoppingBag className="h-4 w-4" />
-              </span>
-              <div className="text-left">
-                <p className="text-[11px] font-medium text-[#D4CBBF]">
-                  {cartCount} item{cartCount > 1 ? 's' : ''} in cart
-                </p>
-                <p className="text-sm font-extrabold text-white">
-                  {formatCurrency(cartSubtotal, currency)}
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#B85028] px-3.5 py-1.5 text-xs font-extrabold text-white">
-              View Cart
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </button>
-        </div>
-      )}
+      <MiniCartBar
+        cartCount={cartCount}
+        cartSubtotal={cartSubtotal}
+        currency={currency}
+        onOpenCart={onOpenCart}
+      />
     </div>
   );
 });

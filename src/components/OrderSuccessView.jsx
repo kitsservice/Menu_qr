@@ -14,7 +14,7 @@ export default function OrderSuccessView({
     : '';
 
   return (
-    <div className="animate-fade-in relative flex min-h-screen flex-col items-center justify-between overflow-hidden bg-[#1F1D1A] px-6 py-12 text-center text-[#FAF8F4]">
+    <div className="animate-fade-in relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-[#1F1D1A] px-6 py-10 text-center text-[#FAF8F4]">
       {/* Warm Café Background Photo */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"

@@ -6,7 +6,7 @@ const BottomNav = memo(function BottomNav({ activeScreen, cartCount, onNavigate 
   const isActive = (name) => activeScreen === name;
 
   return (
-    <nav className="sticky bottom-0 z-40 border-t border-[#E7E2D9] bg-white/95 px-6 pb-2.5 pt-2 shadow-[0_-6px_22px_rgba(31,29,26,0.06)] backdrop-blur-md">
+    <nav className="sticky bottom-0 z-40 border-t border-[#E7E2D9] bg-white/95 px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_22px_rgba(31,29,26,0.06)] backdrop-blur-md">
       <div className="relative grid grid-cols-3 items-center">
         {/* Left: Home */}
         <button

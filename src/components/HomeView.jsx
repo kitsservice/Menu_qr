@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { ArrowRight, Clock, RotateCcw, ShoppingCart, X } from 'lucide-react';
+import MiniCartBar from './MiniCartBar';
 import { formatCurrency } from '../utils/whatsapp';
 
 const HomeView = memo(function HomeView({
@@ -7,6 +8,7 @@ const HomeView = memo(function HomeView({
   categories,
   items,
   cartCount,
+  cartSubtotal = 0,
   recentOrders = [],
   error,
   onExploreMenu,
@@ -137,7 +139,7 @@ const HomeView = memo(function HomeView({
       {recentOrders.length > 0 && onReorder && (
         <div className="mx-4 mt-4 rounded-2xl border border-[#E7E2D9] bg-white p-3.5 shadow-xs">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-[10px] font-bold uppercase tracking-wider text-[#2E5A44]">
                 Order Again • {recentOrders[0].orderId}
               </p>
@@ -250,6 +252,14 @@ const HomeView = memo(function HomeView({
           })}
         </div>
       </section>
+
+      {/* Floating Mini Cart Strip */}
+      <MiniCartBar
+        cartCount={cartCount}
+        cartSubtotal={cartSubtotal}
+        currency={settings.currency_symbol || '₹'}
+        onOpenCart={onOpenCart}
+      />
     </div>
   );
 });

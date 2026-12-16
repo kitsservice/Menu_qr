@@ -67,9 +67,12 @@ const ItemDetailView = memo(function ItemDetailView({
   currency,
   cafeName,
   prepTimeMins,
+  cartCount = 0,
+  cartSubtotal = 0,
   isFavorite,
   onToggleFavorite,
   onBack,
+  onOpenCart,
   onAddToCart,
   onQuickAddPair,
 }) {
@@ -178,15 +181,16 @@ const ItemDetailView = memo(function ItemDetailView({
   );
 
   return (
-    <div className="animate-fade-in flex flex-1 flex-col bg-[#F8F6F1] text-[#1F1D1A]">
-      {/* Hero Image */}
-      <div
-        className={`relative z-0 w-full shrink-0 overflow-hidden ${
-          isPortraitHero ? 'h-96' : 'h-68'
-        } ${
-          isContainHero ? 'bg-[#E6E7E9]' : 'bg-[#1F1D1A]'
-        }`}
-      >
+    <div className="animate-fade-in flex min-h-dvh flex-1 flex-col justify-between bg-[#F8F6F1] text-[#1F1D1A]">
+      <div>
+        {/* Hero Image */}
+        <div
+          className={`relative z-0 w-full shrink-0 overflow-hidden ${
+            isPortraitHero ? 'h-72 sm:h-84' : 'h-52 sm:h-60'
+          } ${
+            isContainHero ? 'bg-[#E6E7E9]' : 'bg-[#1F1D1A]'
+          }`}
+        >
         {heroImage ? (
           <MenuImage
             src={heroImage}
@@ -221,76 +225,91 @@ const ItemDetailView = memo(function ItemDetailView({
             <ArrowLeft className="h-5 w-5" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(item.id)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
-            aria-label="Favorite item"
-          >
-            <Heart
-              className={`h-5 w-5 ${
-                isFavorite ? 'fill-rose-500 text-rose-500' : 'text-white'
-              }`}
-            />
-          </button>
+          <div className="flex items-center gap-2">
+            {cartCount > 0 && onOpenCart && (
+              <button
+                type="button"
+                onClick={onOpenCart}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#1F1D1A]/85 px-3 py-1.5 text-[11px] font-bold text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-[#1F1D1A]"
+              >
+                <ShoppingCart className="h-3.5 w-3.5 text-[#E89B7B]" />
+                <span>
+                  {cartCount} • {formatCurrency(cartSubtotal, currency)}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(item.id)}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/60"
+              aria-label="Favorite item"
+            >
+              <Heart
+                className={`h-5 w-5 ${
+                  isFavorite ? 'fill-rose-500 text-rose-500' : 'text-white'
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Rounded Alabaster Cream Sheet */}
-      <div className="relative z-10 -mt-6 flex flex-1 flex-col rounded-t-[1.75rem] bg-[#F8F6F1] px-5 pb-6 pt-6">
-        <div className="space-y-4">
-          {/* Title, Category Tag, Price & Highlights */}
-          <div>
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              <VegBadge isVeg={item.is_veg} />
-              {category?.name && (
-                <span className="rounded-full bg-[#EFEAE1] px-2.5 py-0.5 text-[10px] font-bold text-[#433E37]">
-                  {category.name}
-                </span>
-              )}
-              {soldOut && (
-                <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-[10px] font-bold text-stone-700">
-                  Sold Out
-                </span>
-              )}
-            </div>
+        {/* Rounded Alabaster Cream Sheet */}
+        <div className="relative z-10 -mt-5 flex flex-col rounded-t-[1.5rem] bg-[#F8F6F1] px-4 pb-4 pt-4">
+          <div className="space-y-3">
+            {/* Title, Category Tag, Price & Highlights */}
+            <div>
+              <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                <VegBadge isVeg={item.is_veg} />
+                {category?.name && (
+                  <span className="rounded-full bg-[#EFEAE1] px-2.5 py-0.5 text-[10px] font-bold text-[#433E37]">
+                    {category.name}
+                  </span>
+                )}
+                {soldOut && (
+                  <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-[10px] font-bold text-stone-700">
+                    Sold Out
+                  </span>
+                )}
+              </div>
 
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#1F1D1A]">
-                {item.name}
-              </h1>
-              {item.rating && (
-                <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#EBF3EE] px-2.5 py-1 text-xs font-semibold text-[#2E5A44]">
-                  <Star className="h-3.5 w-3.5 fill-[#2E5A44] text-[#2E5A44]" />
-                  <span className="font-bold">{item.rating}</span>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="text-xl font-extrabold tracking-tight text-[#1F1D1A] sm:text-2xl">
+                  {item.name}
+                </h1>
+                {item.rating && (
+                  <div className="flex shrink-0 items-center gap-1 rounded-full bg-[#EBF3EE] px-2.5 py-0.5 text-xs font-semibold text-[#2E5A44]">
+                    <Star className="h-3.5 w-3.5 fill-[#2E5A44] text-[#2E5A44]" />
+                    <span className="font-bold">{item.rating}</span>
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#6C665E]">
+                {item.description ||
+                  `Freshly prepared to order${cafeName ? ` at ${cafeName}` : ''}.`}
+              </p>
+
+              <div className="mt-2 flex items-center justify-between">
+                <span className="text-xl font-extrabold text-[#1F1D1A] sm:text-2xl">
+                  {formatCurrency(unitPrice, currency)}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF3EE] px-2.5 py-0.5 text-[10px] font-bold text-[#2E5A44]">
+                    <Leaf className="h-3 w-3" />
+                    Pure Veg
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#433E37] ring-1 ring-[#E7E2D9]">
+                    <Clock className="h-3 w-3 text-[#B85028]" />
+                    {Number(prepTimeMins) > 0
+                      ? `~${Number(prepTimeMins)} mins prep`
+                      : 'Freshly Made'}
+                  </span>
                 </div>
-              )}
-            </div>
-
-            <p className="mt-1 text-xs leading-relaxed text-[#6C665E]">
-              {item.description ||
-                `Freshly prepared to order${cafeName ? ` at ${cafeName}` : ''}.`}
-            </p>
-
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-2xl font-extrabold text-[#1F1D1A]">
-                {formatCurrency(unitPrice, currency)}
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF3EE] px-2.5 py-1 text-[10px] font-bold text-[#2E5A44]">
-                  <Leaf className="h-3 w-3" />
-                  Pure Veg
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#433E37] ring-1 ring-[#E7E2D9]">
-                  <Clock className="h-3 w-3 text-[#B85028]" />
-                  {Number(prepTimeMins) > 0
-                    ? `~${Number(prepTimeMins)} mins prep`
-                    : 'Freshly Made'}
-                </span>
               </div>
             </div>
-          </div>
 
           {/* Size / Variant Selector */}
           {variants.length > 0 && (
@@ -366,8 +385,8 @@ const ItemDetailView = memo(function ItemDetailView({
 
           {/* Preparation Preference / Note */}
           {!isColdDrink && (
-            <div className="rounded-2xl border border-[#E7E2D9] bg-white p-3.5">
-              <label className="mb-2 block text-xs font-bold text-[#1F1D1A]">
+            <div className="rounded-2xl border border-[#E7E2D9] bg-white p-3">
+              <label className="mb-1.5 block text-xs font-bold text-[#1F1D1A]">
                 Custom Preference
               </label>
               <input
@@ -375,7 +394,7 @@ const ItemDetailView = memo(function ItemDetailView({
                 value={itemNote}
                 onChange={(e) => setItemNote(e.target.value)}
                 placeholder={prefConfig.placeholder}
-                className="w-full rounded-xl border border-[#E7E2D9] bg-[#F8F6F1] px-3 py-2 text-xs text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
+                className="w-full rounded-xl border border-[#E7E2D9] bg-[#F8F6F1] px-3 py-1.5 text-xs text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {prefConfig.chips.map((chip) => {
@@ -465,42 +484,43 @@ const ItemDetailView = memo(function ItemDetailView({
               </div>
             </div>
           )}
+          </div>
         </div>
+      </div>
 
-        {/* Quantity + Add to Cart CTA */}
-        <div className="mt-5 space-y-3 border-t border-[#E7E2D9] pt-4">
-          <div className="flex items-center justify-center">
-            <div className="inline-flex items-center gap-4 rounded-full border border-[#E7E2D9] bg-white px-4 py-1.5 shadow-sm">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[#B85028] hover:bg-[#F8F6F1]"
-                aria-label="Decrease quantity"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="min-w-6 text-center text-sm font-extrabold text-[#1F1D1A]">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[#B85028] hover:bg-[#F8F6F1]"
-                aria-label="Increase quantity"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+      {/* Sticky Bottom Quantity + Add to Cart Bar */}
+      <div className="sticky bottom-0 z-20 border-t border-[#E7E2D9] bg-[#F8F6F1]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+        <div className="flex items-center gap-2.5">
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#E7E2D9] bg-white px-2.5 py-1.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-[#B85028] transition hover:bg-[#F8F6F1]"
+              aria-label="Decrease quantity"
+            >
+              <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
+            </button>
+            <span className="min-w-4 text-center text-sm font-extrabold text-[#1F1D1A]">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => q + 1)}
+              className="flex h-7 w-7 items-center justify-center rounded-full text-[#B85028] transition hover:bg-[#F8F6F1]"
+              aria-label="Increase quantity"
+            >
+              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+            </button>
           </div>
 
           <button
             type="button"
             disabled={soldOut}
             onClick={handleAdd}
-            className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#B85028] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#9F421E] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-stone-300"
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#B85028] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#9F421E] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-stone-300"
           >
-            <ShoppingCart className="h-4.5 w-4.5" />
-            <span>
+            <ShoppingCart className="h-4 w-4 shrink-0" />
+            <span className="truncate">
               {soldOut
                 ? 'Currently Sold Out'
                 : `Add to Cart • ${formatCurrency(totalPrice, currency)}`}

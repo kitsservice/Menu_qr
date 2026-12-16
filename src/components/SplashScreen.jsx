@@ -4,7 +4,7 @@ const SplashScreen = memo(function SplashScreen({ settings }) {
   const [logoFailed, setLogoFailed] = useState(false);
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-between overflow-hidden bg-[#121110] px-6 py-12 text-center text-[#FAF8F4]">
+    <div className="relative flex min-h-dvh flex-col items-center justify-between overflow-hidden bg-[#121110] px-6 py-10 text-center text-[#FAF8F4]">
       {/* Subtle Café Hero Texture + Carbon Vignette */}
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"

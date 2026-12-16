@@ -641,7 +641,7 @@ export default function AdminDashboard() {
 
   if (!authChecked || loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F3]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F7F6F3] px-4">
         <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3.5 text-sm font-semibold text-stone-700 shadow-xs">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#B85028] border-t-transparent" />
           Loading Admin Console...
@@ -653,7 +653,7 @@ export default function AdminDashboard() {
   // Firebase Auth Login Gate
   if (isFirebaseConfigured && !session) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F6F3] px-4 py-10 text-stone-900">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F7F6F3] px-4 py-8 text-stone-900">
         <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
           <div className="mb-6 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -744,16 +744,17 @@ export default function AdminDashboard() {
     Number(settings.promo_discount_percent || 0) > 0;
   const isPromoActiveToday = settings.promo_enabled !== false && hasConfiguredPromo;
   const navItems = [
-    { id: 'menu', label: 'Menu Items', badge: items.length, icon: Coffee },
+    { id: 'menu', label: 'Menu Items', shortLabel: 'Menu', badge: items.length, icon: Coffee },
     {
       id: 'orders',
       label: 'Orders',
+      shortLabel: 'Orders',
       badge: todayStats.newCount > 0 ? todayStats.newCount : orders.length,
       icon: Receipt,
     },
-    { id: 'categories', label: 'Categories', badge: categories.length, icon: FolderOpen },
-    { id: 'settings', label: 'Café & WhatsApp', icon: Settings },
-    { id: 'qr', label: 'Print QR Code', icon: QrCode },
+    { id: 'categories', label: 'Categories', shortLabel: 'Categories', badge: categories.length, icon: FolderOpen },
+    { id: 'settings', label: 'Café & WhatsApp', shortLabel: 'Settings', icon: Settings },
+    { id: 'qr', label: 'Print QR Code', shortLabel: 'QR Code', icon: QrCode },
   ];
   const currentMeta = TAB_META[activeTab];
   const previousEntry = viewHistory[viewHistory.length - 1];
@@ -769,7 +770,7 @@ export default function AdminDashboard() {
       : 'Back to Menu Items';
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#F7F6F3] text-stone-900 lg:flex">
+    <div className="min-h-dvh w-full overflow-x-clip bg-[#F7F6F3] text-stone-900 lg:flex">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-stone-200 lg:bg-white">
         <div className="flex h-16 items-center gap-3 border-b border-stone-100 px-5">
@@ -986,38 +987,6 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Mobile / Tablet Navigation Pills */}
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-stone-100 px-4 py-2 lg:hidden">
-            {navItems.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => navigateAdmin({ tab: tab.id })}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? 'bg-[#B85028] text-white shadow-xs'
-                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200/70'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {tab.label}
-                  {typeof tab.badge === 'number' && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                        active ? 'bg-white/20 text-white' : 'bg-white text-stone-700'
-                      }`}
-                    >
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
           {/* Demo Mode Notice */}
           {mode === 'demo' && (
             <div className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900">
@@ -1031,7 +1000,7 @@ export default function AdminDashboard() {
         </header>
 
         {/* Main Workspace Container */}
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-3.5 pb-24 pt-4 sm:space-y-6 sm:px-6 sm:py-6 lg:pb-8">
           {/* Error Banner */}
           {(errorNotice || loadError) && (
             <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
@@ -2505,6 +2474,46 @@ export default function AdminDashboard() {
           )}
         </main>
       </div>
+
+      {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 px-1 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-6px_20px_rgba(28,25,23,0.06)] backdrop-blur-md lg:hidden">
+        <div className="grid grid-cols-5 items-center gap-0.5">
+          {navItems.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => navigateAdmin({ tab: tab.id })}
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition ${
+                  active
+                    ? 'bg-[#FDF3EE] text-[#B85028]'
+                    : 'text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                <div className="relative">
+                  <Icon className={`h-4 w-4 ${active ? 'stroke-[2.3]' : ''}`} />
+                  {typeof tab.badge === 'number' && tab.badge > 0 && (
+                    <span
+                      className={`absolute -right-2.5 -top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-bold ${
+                        tab.id === 'orders' && todayStats.newCount > 0
+                          ? 'bg-[#B85028] text-white'
+                          : active
+                            ? 'bg-[#B85028] text-white'
+                            : 'bg-stone-200 text-stone-700'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="truncate">{tab.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Add / Edit Item Modal */}
       {showItemModal && (

@@ -435,8 +435,8 @@ export default function CustomerMenu() {
   const activeCategory = activeItem ? categoryById.get(activeItem.category_id) : null;
 
   return (
-    <div className="min-h-screen bg-[#EDE9E0]">
-      <div className="relative mx-auto flex min-h-screen max-w-md flex-col bg-[#F8F6F1] shadow-2xl ring-1 ring-[#E7E2D9]">
+    <div className="min-h-dvh w-full overflow-x-clip bg-[#F8F6F1] sm:bg-[#EDE9E0]">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-full flex-col bg-[#F8F6F1] sm:max-w-md sm:shadow-2xl sm:ring-1 sm:ring-[#E7E2D9]">
         {(loading || !splashDone) ? (
           <SplashScreen settings={settings} />
         ) : screen === 'success' && placedOrder ? (
@@ -453,6 +453,7 @@ export default function CustomerMenu() {
                 categories={categories}
                 items={items}
                 cartCount={cartCount}
+                cartSubtotal={cartSubtotal}
                 recentOrders={recentOrders}
                 error={error}
                 onExploreMenu={handleExploreMenu}
@@ -492,9 +493,12 @@ export default function CustomerMenu() {
                 currency={settings.currency_symbol || '₹'}
                 cafeName={settings.cafe_name}
                 prepTimeMins={settings.prep_time_mins}
+                cartCount={cartCount}
+                cartSubtotal={cartSubtotal}
                 isFavorite={favorites.includes(activeItem.id)}
                 onToggleFavorite={handleToggleFavorite}
                 onBack={handleGoMenu}
+                onOpenCart={handleOpenCart}
                 onAddToCart={handleAddConfigured}
                 onQuickAddPair={handleQuickAdd}
               />

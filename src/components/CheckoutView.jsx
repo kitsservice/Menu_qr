@@ -121,7 +121,7 @@ export default function CheckoutView({
                 type="text"
                 value={tableNumber}
                 onChange={(e) => setTableNumber(e.target.value)}
-                placeholder="Table Number (e.g. 4)"
+                placeholder="Table Number"
                 className="mt-2.5 w-full rounded-xl border border-[#E7E2D9] bg-white px-3.5 py-2.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
               />
             ) : (
@@ -184,7 +184,7 @@ export default function CheckoutView({
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Special Requests? (e.g. less sugar, extra hot)"
+                  placeholder="Special Requests?"
                   className="w-full rounded-xl border border-[#E7E2D9] bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028]"
                 />
               </div>
