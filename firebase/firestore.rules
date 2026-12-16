@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isCafeAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "thepratik1998@gmail.com";
+    }
+
+    // Customers scanning the QR can read cafe settings, categories, and menu items
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isCafeAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isCafeAdmin();
+    }
+
+    match /menuItems/{itemId} {
+      allow read: if true;
+      allow write: if isCafeAdmin();
+    }
+
+    // Customers can submit orders; only admin can read, update status, or delete
+    match /orders/{orderId} {
+      allow create: if true;
+      allow read, update, delete: if isCafeAdmin();
+    }
+  }
+}
