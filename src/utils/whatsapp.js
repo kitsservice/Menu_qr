@@ -13,11 +13,13 @@ export function generateOrderId(prefix = 'RCX') {
   return `#${cleanPrefix}${num}`;
 }
 
-export function getOrderEtaInfo(orderMode, settings) {
+export function getOrderEtaInfo(orderMode, settings, { insideBillMart = false } = {}) {
   const isTakeaway = orderMode === 'Takeaway';
   const rawMins = Number(
     isTakeaway
-      ? settings?.delivery_time_mins ?? 30
+      ? insideBillMart
+        ? 15
+        : settings?.delivery_time_mins ?? 30
       : settings?.prep_time_mins ?? 15
   );
   if (!Number.isFinite(rawMins) || rawMins <= 0) return null;
@@ -45,6 +47,8 @@ export function buildWhatsAppOrderMessage({
   customerPhone,
   orderType,
   customerLocation,
+  locationMapUrl,
+  insideBillMart,
   paymentMethod,
   estimatedTime,
   notes,
@@ -69,6 +73,16 @@ export function buildWhatsAppOrderMessage({
   }
   if (customerLocation?.trim()) {
     lines.push(`Location: ${customerLocation.trim()}`);
+  }
+  if (locationMapUrl?.trim()) {
+    lines.push(`Map: ${locationMapUrl.trim()}`);
+  }
+  if (typeof insideBillMart === 'boolean') {
+    lines.push(
+      insideBillMart
+        ? `*Inside BillMart Premises: Yes* (Customer is inside BillMart)`
+        : `Inside BillMart Premises: No`
+    );
   }
   if (customerName?.trim()) {
     lines.push(`Customer: *${customerName.trim()}*`);

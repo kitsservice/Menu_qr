@@ -6,6 +6,7 @@ import {
   BellOff,
   CheckCircle2,
   Clock,
+  ExternalLink,
   MapPin,
   Phone,
   Receipt,
@@ -211,6 +212,19 @@ export default function AdminOrdersTab({
                           {order.orderType}
                         </span>
                       )}
+                      {typeof order.insideBillMart === 'boolean' && (
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                            order.insideBillMart
+                              ? 'bg-[#EEF5F0] text-[#2E5A44]'
+                              : 'bg-stone-100 text-stone-600'
+                          }`}
+                        >
+                          {order.insideBillMart
+                            ? 'Inside BillMart Premises'
+                            : 'Outside BillMart Premises'}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
                       {timeLabel && <span>{timeLabel}</span>}
@@ -241,6 +255,17 @@ export default function AdminOrdersTab({
                           <MapPin className="h-3 w-3" />
                           {order.customerLocation}
                         </span>
+                      )}
+                      {/^https?:\/\//i.test(order.locationMapUrl || '') && (
+                        <a
+                          href={order.locationMapUrl.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[#B85028] hover:underline"
+                        >
+                          View Map
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
                       )}
                     </div>
                   </div>

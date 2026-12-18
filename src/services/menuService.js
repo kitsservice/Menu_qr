@@ -445,6 +445,8 @@ export async function saveOrderRecord(order) {
     customerPhone: (order.customerPhone || '').trim(),
     orderType: order.orderType || 'Dine-In',
     customerLocation: (order.customerLocation || '').trim(),
+    locationMapUrl: (order.locationMapUrl || '').trim(),
+    insideBillMart: typeof order.insideBillMart === 'boolean' ? order.insideBillMart : null,
     paymentMethod: order.paymentMethod || '',
     estimatedTime: order.estimatedTime || '',
     notes: (order.notes || '').trim(),

@@ -3,7 +3,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock,
+  ExternalLink,
   FileText,
+  Map,
   MapPin,
   Phone,
   ShoppingBag,
@@ -11,6 +13,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { formatCurrency, getOrderEtaInfo } from '../utils/whatsapp';
+import LocationMapModal from './LocationMapModal';
 
 export default function CheckoutView({
   settings,
@@ -22,6 +25,10 @@ export default function CheckoutView({
   const [orderMode, setOrderMode] = useState('Dine-In');
   const [tableNumber, setTableNumber] = useState(initialTableNumber);
   const [customerLocation, setCustomerLocation] = useState('');
+  const [insideBillMart, setInsideBillMart] = useState(null);
+  const [locationCoords, setLocationCoords] = useState(null);
+  const [locationMapUrl, setLocationMapUrl] = useState('');
+  const [isMapOpen, setIsMapOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [notes, setNotes] = useState('');
@@ -29,7 +36,9 @@ export default function CheckoutView({
   const [invalidFields, setInvalidFields] = useState({});
 
   const currency = settings.currency_symbol || '₹';
-  const etaInfo = getOrderEtaInfo(orderMode, settings);
+  const etaInfo = getOrderEtaInfo(orderMode, settings, {
+    insideBillMart: orderMode === 'Takeaway' && insideBillMart === true,
+  });
 
   const clearFieldError = (field) => {
     if (invalidFields[field]) {
@@ -56,6 +65,7 @@ export default function CheckoutView({
 
     const nextInvalid = {
       tableNumber: orderMode === 'Dine-In' && !trimmedTable,
+      insideBillMart: orderMode === 'Takeaway' && insideBillMart === null,
       customerLocation: orderMode === 'Takeaway' && !trimmedLocation,
       customerName: !trimmedName,
       customerPhone: phoneDigits.length < 10,
@@ -65,6 +75,8 @@ export default function CheckoutView({
       setInvalidFields(nextInvalid);
       if (nextInvalid.tableNumber) {
         setErrorMsg('Please enter your Table Number to place a Dine-In order.');
+      } else if (nextInvalid.insideBillMart) {
+        setErrorMsg('Please select YES or NO for Are you inside in BillMart Premises.');
       } else if (nextInvalid.customerLocation) {
         setErrorMsg('Please enter your Exact Location / Landmark for Takeaway.');
       } else if (nextInvalid.customerName) {
@@ -86,6 +98,9 @@ export default function CheckoutView({
       customerPhone: customerPhone.trim(),
       orderType,
       customerLocation: orderMode === 'Takeaway' ? trimmedLocation : '',
+      locationMapUrl:
+        orderMode === 'Takeaway' && insideBillMart === false ? locationMapUrl : '',
+      insideBillMart: orderMode === 'Takeaway' ? insideBillMart : null,
       notes,
       paymentMethod: '',
       estimatedTime: etaInfo?.summaryText || '',
@@ -145,6 +160,7 @@ export default function CheckoutView({
                       setInvalidFields((prev) => ({
                         ...prev,
                         tableNumber: false,
+                        insideBillMart: false,
                         customerLocation: false,
                       }));
                       if (errorMsg) setErrorMsg('');
@@ -178,23 +194,129 @@ export default function CheckoutView({
                 }`}
               />
             ) : (
-              <div className="relative mt-2.5">
-                <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C665E]" />
-                <input
-                  type="text"
-                  required
-                  value={customerLocation}
-                  onChange={(e) => {
-                    setCustomerLocation(e.target.value);
-                    clearFieldError('customerLocation');
-                  }}
-                  placeholder="Exact Location / Landmark *"
-                  className={`w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
-                    invalidFields.customerLocation
+              <div className="mt-2.5 space-y-2.5">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition-all ${
+                    invalidFields.insideBillMart
                       ? 'border-rose-400 bg-rose-50/60'
-                      : 'border-[#E7E2D9] bg-white'
+                      : insideBillMart === true
+                        ? 'border-[#2E5A44] bg-[#EBF3EE] shadow-xs ring-1 ring-[#2E5A44]/20'
+                        : insideBillMart === false
+                          ? 'border-rose-300 bg-rose-50/50 shadow-xs ring-1 ring-rose-200/70'
+                          : 'border-[#E7E2D9] bg-white'
                   }`}
-                />
+                >
+                  <span
+                    className={`text-sm ${
+                      insideBillMart === true
+                        ? 'font-bold text-[#2E5A44]'
+                        : insideBillMart === false
+                          ? 'font-bold text-rose-700'
+                          : 'font-medium text-[#1F1D1A]'
+                    }`}
+                  >
+                    Are you inside in BillMart Premises?
+                  </span>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInsideBillMart(true);
+                        clearFieldError('insideBillMart');
+                      }}
+                      className={`rounded-full border px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wide transition ${
+                        insideBillMart === true
+                          ? 'border-[#2E5A44] bg-[#2E5A44] text-white shadow-xs'
+                          : insideBillMart === false
+                            ? 'border-[#E7E2D9] bg-white text-[#6C665E] hover:border-[#2E5A44]/50 hover:text-[#2E5A44]'
+                            : 'border-[#2E5A44]/40 bg-[#EBF3EE]/70 text-[#2E5A44] hover:bg-[#EBF3EE]'
+                      }`}
+                    >
+                      YES
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInsideBillMart(false);
+                        clearFieldError('insideBillMart');
+                      }}
+                      className={`rounded-full border px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wide transition ${
+                        insideBillMart === false
+                          ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
+                          : insideBillMart === true
+                            ? 'border-[#E7E2D9] bg-white text-[#6C665E] hover:border-rose-300 hover:text-rose-700'
+                            : 'border-rose-300 bg-rose-50/80 text-rose-700 hover:bg-rose-100'
+                      }`}
+                    >
+                      NO
+                    </button>
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C665E]" />
+                  <input
+                    type="text"
+                    required
+                    value={customerLocation}
+                    onChange={(e) => {
+                      setCustomerLocation(e.target.value);
+                      clearFieldError('customerLocation');
+                    }}
+                    placeholder="Exact Location / Landmark *"
+                    className={`w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm text-[#1F1D1A] placeholder-[#9E978D] outline-none focus:border-[#B85028] ${
+                      invalidFields.customerLocation
+                        ? 'border-rose-400 bg-rose-50/60'
+                        : 'border-[#E7E2D9] bg-white'
+                    }`}
+                  />
+                </div>
+
+                {insideBillMart === false && (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsMapOpen(true)}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B85028]/45 bg-[#FDF3EE] px-3.5 py-2.5 text-xs font-bold text-[#B85028] transition hover:border-[#B85028] hover:bg-[#FAE7DD]"
+                    >
+                      <Map className="h-4 w-4" />
+                      {locationCoords
+                        ? 'Change Exact Location on Map'
+                        : 'Open Map & Add Exact Location'}
+                    </button>
+
+                    {locationMapUrl && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#C8DFCE] bg-[#EEF5F0] px-3 py-2 text-[11px] font-semibold text-[#2E5A44]">
+                        <span className="truncate">
+                          Map pin added ({locationCoords.lat.toFixed(4)},{' '}
+                          {locationCoords.lng.toFixed(4)})
+                        </span>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <a
+                            href={locationMapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 underline"
+                          >
+                            View
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLocationCoords(null);
+                              setLocationMapUrl('');
+                            }}
+                            className="text-stone-500 hover:text-stone-800"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -321,6 +443,22 @@ export default function CheckoutView({
           </button>
         </div>
       </form>
+
+      <LocationMapModal
+        isOpen={isMapOpen}
+        initialCoords={locationCoords}
+        initialAddress={customerLocation}
+        onClose={() => setIsMapOpen(false)}
+        onConfirm={({ lat, lng, address, mapUrl }) => {
+          setLocationCoords({ lat, lng });
+          setLocationMapUrl(mapUrl);
+          if (address) {
+            setCustomerLocation(address);
+            clearFieldError('customerLocation');
+          }
+          setIsMapOpen(false);
+        }}
+      />
     </div>
   );
 }
