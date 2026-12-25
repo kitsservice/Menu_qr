@@ -57,6 +57,7 @@ import {
 } from '../services/menuService';
 import VegBadge from '../components/VegBadge';
 import MenuImage from '../components/MenuImage';
+import OrderSoundCards from '../components/OrderSoundCards';
 import { formatCurrency } from '../utils/whatsapp';
 import { shouldContainCategoryImage } from '../utils/imageFraming';
 import {
@@ -2705,7 +2706,124 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Section 4: Social & Google Review Links */}
+              {/* Section 4: Order Sounds & Desktop Alerts */}
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-[#B85028]" />
+                    <h2 className="text-sm font-bold text-stone-900">
+                      Order Sounds &amp; Desktop Alerts
+                    </h2>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                      orderSound
+                        ? 'bg-[#EEF5F0] text-[#2E5A44] ring-1 ring-[#C8DFCE]'
+                        : 'bg-stone-100 text-stone-500'
+                    }`}
+                  >
+                    {orderSound ? 'Sound Alerts ON' : 'Sound Alerts OFF'}
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 transition hover:bg-stone-50">
+                      <div>
+                        <p className="text-xs font-bold text-stone-900">
+                          Order Sound
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                          Play bell on new orders
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={orderSound}
+                        onChange={handleToggleOrderSound}
+                        className="h-4.5 w-4.5 accent-[#B85028]"
+                      />
+                    </label>
+
+                    <label
+                      className={`flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 transition hover:bg-stone-50 ${
+                        !orderSound ? 'opacity-50' : ''
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-stone-900">
+                          Repeat Ring (7s)
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                          Ring until accepted
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        disabled={!orderSound}
+                        checked={repeatRing}
+                        onChange={handleToggleRepeatRing}
+                        className="h-4.5 w-4.5 accent-[#B85028] disabled:cursor-not-allowed"
+                      />
+                    </label>
+
+                    <label
+                      className={`flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 transition hover:bg-stone-50 ${
+                        !orderSound ? 'opacity-50' : ''
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-stone-900">
+                          Voice Hint
+                        </p>
+                        <p className="text-[11px] text-stone-500">
+                          Announce table &amp; guest
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        disabled={!orderSound}
+                        checked={voiceAlert}
+                        onChange={handleToggleVoiceAlert}
+                        className="h-4.5 w-4.5 accent-[#B85028] disabled:cursor-not-allowed"
+                      />
+                    </label>
+
+                    {notificationPermission !== 'unsupported' && (
+                      <label className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 transition hover:bg-stone-50">
+                        <div>
+                          <p className="text-xs font-bold text-stone-900">
+                            Desktop Popups
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            {notificationPermission === 'denied'
+                              ? 'Blocked in browser'
+                              : 'OS notification card'}
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={
+                            desktopAlerts && notificationPermission === 'granted'
+                          }
+                          onChange={handleToggleDesktopAlerts}
+                          className="h-4.5 w-4.5 accent-[#2E5A44]"
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {notificationPermission === 'denied' && (
+                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-800">
+                      Desktop notifications are blocked in your browser settings. Click the lock / site-info icon next to the URL bar, set <strong>Notifications</strong> to <strong>Allow</strong>, then enable <strong>Desktop Popups</strong>.
+                    </p>
+                  )}
+
+                  <OrderSoundCards showDetails />
+                </div>
+              </div>
+
+              {/* Section 5: Social & Google Review Links */}
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
                 <div className="mb-4 flex items-center gap-2 border-b border-stone-100 pb-3">
                   <Globe className="h-4 w-4 text-[#B85028]" />

@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { formatCurrency } from '../utils/whatsapp';
+import OrderSoundCards from './OrderSoundCards';
 
 const STATUS_CONFIG = {
   new: {
@@ -207,34 +208,7 @@ export default function AdminOrdersTab({
         )}
 
         {soundEnabled && (
-          <div className="grid gap-2.5 border-t border-stone-100 pt-3 sm:grid-cols-2">
-            {[
-              {
-                label: 'In Café / Dine-In',
-                soundName: 'Counter Service Bell',
-                cardClass: 'border-[#C8DFCE] bg-[#EEF5F0]/55',
-                titleClass: 'text-[#2E5A44]',
-              },
-              {
-                label: 'Outside Café / Takeaway',
-                soundName: 'Doorbell Ding-Dong',
-                cardClass: 'border-amber-200 bg-amber-50/65',
-                titleClass: 'text-amber-900',
-              },
-            ].map((cfg) => (
-              <div
-                key={cfg.label}
-                className={`rounded-xl border px-3 py-2 ${cfg.cardClass}`}
-              >
-                <p className={`text-[11px] font-bold ${cfg.titleClass}`}>
-                  {cfg.label}
-                </p>
-                <p className="truncate text-xs font-semibold text-stone-700">
-                  {cfg.soundName}
-                </p>
-              </div>
-            ))}
-          </div>
+          <OrderSoundCards className="border-t border-stone-100 pt-3" />
         )}
 
         <div className="flex flex-wrap gap-1.5 border-t border-stone-100 pt-3">
