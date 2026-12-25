@@ -471,22 +471,6 @@ export default function AdminDashboard() {
     await unlockOrderAudio();
   };
 
-  const handleTestDineInSound = async () => {
-    await unlockOrderAudio();
-    await triggerOrderAlert(
-      { orderType: 'Dine-In (Table 2)', customerName: 'Test Guest', insideBillMart: null },
-      { voiceEnabled: voiceAlert, toneId: DEFAULT_DINE_IN_SOUND_TONE }
-    );
-  };
-
-  const handleTestOutsideSound = async () => {
-    await unlockOrderAudio();
-    await triggerOrderAlert(
-      { orderType: 'Takeaway', customerName: 'Test Guest', insideBillMart: false },
-      { voiceEnabled: voiceAlert, toneId: DEFAULT_OUTSIDE_SOUND_TONE }
-    );
-  };
-
   const handleToggleSettingFlag = async (field, nextValue, noticeMsg, errorFallback) => {
     if (togglingField) return;
     setTogglingField(field);
@@ -1882,8 +1866,6 @@ export default function AdminDashboard() {
                 onToggleSound={handleToggleOrderSound}
                 onToggleRepeat={handleToggleRepeatRing}
                 onToggleVoice={handleToggleVoiceAlert}
-                onTestDineInSound={handleTestDineInSound}
-                onTestOutsideSound={handleTestOutsideSound}
                 onUpdateStatus={handleUpdateOrderStatus}
                 onDeleteOrder={handleDeleteOrder}
                 onBack={handleGoBack}

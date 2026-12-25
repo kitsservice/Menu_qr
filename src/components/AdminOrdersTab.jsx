@@ -66,8 +66,6 @@ export default function AdminOrdersTab({
   onToggleSound,
   onToggleRepeat,
   onToggleVoice,
-  onTestDineInSound,
-  onTestOutsideSound,
   onUpdateStatus,
   onDeleteOrder,
   onBack,
@@ -177,39 +175,26 @@ export default function AdminOrdersTab({
               {
                 label: 'In Café / Dine-In',
                 soundName: 'Counter Service Bell',
-                onTest: onTestDineInSound,
                 cardClass: 'border-[#C8DFCE] bg-[#EEF5F0]/55',
                 titleClass: 'text-[#2E5A44]',
-                btnClass: 'border-[#2E5A44]/30 text-[#2E5A44] hover:bg-[#EEF5F0]',
               },
               {
                 label: 'Outside Café / Takeaway',
                 soundName: 'Doorbell Ding-Dong',
-                onTest: onTestOutsideSound,
                 cardClass: 'border-amber-200 bg-amber-50/65',
                 titleClass: 'text-amber-900',
-                btnClass: 'border-amber-300 text-amber-900 hover:bg-amber-50',
               },
             ].map((cfg) => (
               <div
                 key={cfg.label}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${cfg.cardClass}`}
+                className={`rounded-xl border px-3 py-2 ${cfg.cardClass}`}
               >
-                <div className="min-w-0">
-                  <p className={`text-[11px] font-bold ${cfg.titleClass}`}>
-                    {cfg.label}
-                  </p>
-                  <p className="truncate text-xs font-semibold text-stone-700">
-                    {cfg.soundName}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={cfg.onTest}
-                  className={`shrink-0 rounded-xl border bg-white px-3 py-1.5 text-xs font-semibold transition ${cfg.btnClass}`}
-                >
-                  Test
-                </button>
+                <p className={`text-[11px] font-bold ${cfg.titleClass}`}>
+                  {cfg.label}
+                </p>
+                <p className="truncate text-xs font-semibold text-stone-700">
+                  {cfg.soundName}
+                </p>
               </div>
             ))}
           </div>
