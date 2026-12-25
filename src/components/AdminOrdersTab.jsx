@@ -10,8 +10,11 @@ import {
   MapPin,
   Phone,
   Receipt,
+  Repeat,
   Trash2,
   User,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { formatCurrency } from '../utils/whatsapp';
 
@@ -58,7 +61,13 @@ export default function AdminOrdersTab({
   ordersError = '',
   currency = '₹',
   soundEnabled,
+  repeatEnabled,
+  voiceEnabled,
   onToggleSound,
+  onToggleRepeat,
+  onToggleVoice,
+  onTestDineInSound,
+  onTestOutsideSound,
   onUpdateStatus,
   onDeleteOrder,
   onBack,
@@ -101,28 +110,110 @@ export default function AdminOrdersTab({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSound}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-              soundEnabled
-                ? 'border-[#C8DFCE] bg-[#EEF5F0] text-[#2E5A44]'
-                : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
-            }`}
-          >
-            {soundEnabled ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleSound}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                soundEnabled
+                  ? 'border-[#C8DFCE] bg-[#EEF5F0] text-[#2E5A44]'
+                  : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              {soundEnabled ? (
+                <>
+                  <Bell className="h-3.5 w-3.5" />
+                  Sound: ON
+                </>
+              ) : (
+                <>
+                  <BellOff className="h-3.5 w-3.5" />
+                  Sound: OFF
+                </>
+              )}
+            </button>
+
+            {soundEnabled && (
               <>
-                <Bell className="h-3.5 w-3.5" />
-                Order Sound: ON
-              </>
-            ) : (
-              <>
-                <BellOff className="h-3.5 w-3.5" />
-                Order Sound: OFF
+                <button
+                  type="button"
+                  onClick={onToggleRepeat}
+                  title="Repeat bell every 7 seconds until you click Start Preparing"
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    repeatEnabled
+                      ? 'border-[#F4D3C4] bg-[#FDF3EE] text-[#B85028]'
+                      : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  <Repeat className="h-3.5 w-3.5" />
+                  {repeatEnabled ? 'Repeat: ON' : 'Repeat: OFF'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleVoice}
+                  title="Speak customer name and whether order is In-Café or Outside"
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    voiceEnabled
+                      ? 'border-[#C8DFCE] bg-[#EEF5F0] text-[#2E5A44]'
+                      : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {voiceEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" />
+                  )}
+                  {voiceEnabled ? 'Voice: ON' : 'Voice: OFF'}
+                </button>
               </>
             )}
-          </button>
+          </div>
         </div>
+
+        {soundEnabled && (
+          <div className="grid gap-2.5 border-t border-stone-100 pt-3 sm:grid-cols-2">
+            {[
+              {
+                label: 'In Café / Dine-In',
+                soundName: 'Counter Service Bell',
+                onTest: onTestDineInSound,
+                cardClass: 'border-[#C8DFCE] bg-[#EEF5F0]/55',
+                titleClass: 'text-[#2E5A44]',
+                btnClass: 'border-[#2E5A44]/30 text-[#2E5A44] hover:bg-[#EEF5F0]',
+              },
+              {
+                label: 'Outside Café / Takeaway',
+                soundName: 'Doorbell Ding-Dong',
+                onTest: onTestOutsideSound,
+                cardClass: 'border-amber-200 bg-amber-50/65',
+                titleClass: 'text-amber-900',
+                btnClass: 'border-amber-300 text-amber-900 hover:bg-amber-50',
+              },
+            ].map((cfg) => (
+              <div
+                key={cfg.label}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${cfg.cardClass}`}
+              >
+                <div className="min-w-0">
+                  <p className={`text-[11px] font-bold ${cfg.titleClass}`}>
+                    {cfg.label}
+                  </p>
+                  <p className="truncate text-xs font-semibold text-stone-700">
+                    {cfg.soundName}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={cfg.onTest}
+                  className={`shrink-0 rounded-xl border bg-white px-3 py-1.5 text-xs font-semibold transition ${cfg.btnClass}`}
+                >
+                  Test
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-1.5 border-t border-stone-100 pt-3">
           {[

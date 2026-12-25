@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowUp,
   Award,
+  Bell,
+  BellOff,
   Check,
   Clock,
   Coffee,
@@ -57,6 +59,15 @@ import VegBadge from '../components/VegBadge';
 import MenuImage from '../components/MenuImage';
 import { formatCurrency } from '../utils/whatsapp';
 import { shouldContainCategoryImage } from '../utils/imageFraming';
+import {
+  DEFAULT_DINE_IN_SOUND_TONE,
+  DEFAULT_OUTSIDE_SOUND_TONE,
+  getToneForOrder,
+  isOutsideCafeOrder,
+  playOrderBell,
+  triggerOrderAlert,
+  unlockOrderAudio,
+} from '../utils/orderAlert';
 
 const AdminItemModal = lazy(() => import('../components/AdminItemModal'));
 const AdminOrdersTab = lazy(() => import('../components/AdminOrdersTab'));
@@ -93,24 +104,21 @@ const TAB_META = {
   },
 };
 
-function playOrderChime() {
+function readStoredFlag(key, fallback) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.11);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
+    const raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return raw === 'true';
   } catch {
-    // ignore audio autoplay restrictions
+    return fallback;
+  }
+}
+
+function writeStoredFlag(key, value) {
+  try {
+    localStorage.setItem(key, String(Boolean(value)));
+  } catch {
+    // ignore storage quota errors
   }
 }
 
@@ -159,11 +167,53 @@ export default function AdminDashboard() {
   const [seeding, setSeeding] = useState(false);
   const [orders, setOrders] = useState([]);
   const [ordersError, setOrdersError] = useState('');
-  const [orderSound, setOrderSound] = useState(true);
+  const [orderSound, setOrderSound] = useState(() =>
+    readStoredFlag('cafe_qr_admin_order_sound', true)
+  );
+  const [repeatRing, setRepeatRing] = useState(() =>
+    readStoredFlag('cafe_qr_admin_repeat_ring', true)
+  );
+  const [voiceAlert, setVoiceAlert] = useState(() =>
+    readStoredFlag('cafe_qr_admin_voice_alert', true)
+  );
+  const [ringingOrderIds, setRingingOrderIds] = useState([]);
+  const orderSoundRef = useRef(orderSound);
+  const voiceAlertRef = useRef(voiceAlert);
   const ordersReadyRef = useRef(false);
   const seenOrderIdsRef = useRef(new Set());
   const noticeTimerRef = useRef(null);
   const savedTimerRef = useRef(null);
+
+  useEffect(() => {
+    orderSoundRef.current = orderSound;
+    writeStoredFlag('cafe_qr_admin_order_sound', orderSound);
+  }, [orderSound]);
+
+  useEffect(() => {
+    writeStoredFlag('cafe_qr_admin_repeat_ring', repeatRing);
+  }, [repeatRing]);
+
+  useEffect(() => {
+    voiceAlertRef.current = voiceAlert;
+    writeStoredFlag('cafe_qr_admin_voice_alert', voiceAlert);
+  }, [voiceAlert]);
+
+  useEffect(() => {
+    const handleUnlock = () => {
+      unlockOrderAudio().then((unlocked) => {
+        if (unlocked) {
+          window.removeEventListener('pointerdown', handleUnlock);
+          window.removeEventListener('keydown', handleUnlock);
+        }
+      });
+    };
+    window.addEventListener('pointerdown', handleUnlock, { passive: true });
+    window.addEventListener('keydown', handleUnlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
 
   useEffect(() => {
     setSettingsForm(settings);
@@ -215,13 +265,40 @@ export default function AdminDashboard() {
           seenOrderIdsRef.current = new Set(nextOrders.map((o) => o.id));
           return;
         }
+        setRingingOrderIds((prev) => {
+          if (prev.length === 0) return prev;
+          const stillNewIds = new Set(
+            nextOrders
+              .filter((o) => (o.status || 'new') === 'new')
+              .map((o) => o.id)
+          );
+          const filtered = prev.filter((id) => stillNewIds.has(id));
+          return filtered.length === prev.length ? prev : filtered;
+        });
         const incomingNew = nextOrders.filter(
           (o) => !seenOrderIdsRef.current.has(o.id)
         );
         if (incomingNew.length > 0) {
           incomingNew.forEach((o) => seenOrderIdsRef.current.add(o.id));
-          if (orderSound) playOrderChime();
-          flashNotice(`New order received: ${incomingNew[0].orderId || ''}`);
+          const freshUnacceptedIds = incomingNew
+            .filter((o) => (o.status || 'new') === 'new')
+            .map((o) => o.id);
+          if (freshUnacceptedIds.length > 0) {
+            setRingingOrderIds((prev) => [
+              ...new Set([...prev, ...freshUnacceptedIds]),
+            ]);
+          }
+          const latestOrder = incomingNew[0];
+          const outsideOrder = isOutsideCafeOrder(latestOrder);
+          if (orderSoundRef.current) {
+            triggerOrderAlert(latestOrder, {
+              voiceEnabled: voiceAlertRef.current,
+              toneId: getToneForOrder(latestOrder),
+            });
+          }
+          flashNotice(
+            `${outsideOrder ? 'Outside Café Order' : 'In-Café / Dine-In Order'} received: ${latestOrder.orderId || ''}`
+          );
         }
       },
       onError: (err) => {
@@ -235,7 +312,23 @@ export default function AdminDashboard() {
       active = false;
       unsubscribe();
     };
-  }, [session, orderSound]);
+  }, [session]);
+
+  const latestRingingOrder = useMemo(() => {
+    if (ringingOrderIds.length === 0) return null;
+    const ringingSet = new Set(ringingOrderIds);
+    return orders.find((o) => ringingSet.has(o.id)) || null;
+  }, [orders, ringingOrderIds]);
+
+  const latestRingingTone = getToneForOrder(latestRingingOrder);
+
+  useEffect(() => {
+    if (!orderSound || !repeatRing || ringingOrderIds.length === 0) return;
+    const intervalId = window.setInterval(() => {
+      playOrderBell(latestRingingTone);
+    }, 7000);
+    return () => window.clearInterval(intervalId);
+  }, [orderSound, repeatRing, ringingOrderIds.length, latestRingingTone]);
 
   const flashNotice = (msg) => {
     clearTimeout(noticeTimerRef.current);
@@ -338,6 +431,61 @@ export default function AdminDashboard() {
     }
     return { count, revenue, newCount };
   }, [orders]);
+
+  const defaultTitleRef = useRef(
+    typeof document !== 'undefined' ? document.title : 'RC X Factor — Digital Café Menu'
+  );
+
+  useEffect(() => {
+    const baseTitle = `${settings.cafe_name || 'Digital Menu'} Admin`;
+    document.title =
+      todayStats.newCount > 0 ? `(${todayStats.newCount} New) ${baseTitle}` : baseTitle;
+  }, [todayStats.newCount, settings.cafe_name]);
+
+  useEffect(() => {
+    const initialTitle = defaultTitleRef.current;
+    return () => {
+      document.title = initialTitle;
+    };
+  }, []);
+
+  const handleToggleOrderSound = async () => {
+    const next = !orderSound;
+    setOrderSound(next);
+    if (next) {
+      await unlockOrderAudio();
+      await playOrderBell(DEFAULT_DINE_IN_SOUND_TONE);
+    } else {
+      setRingingOrderIds([]);
+    }
+  };
+
+  const handleToggleRepeatRing = async () => {
+    await unlockOrderAudio();
+    setRepeatRing((v) => !v);
+  };
+
+  const handleToggleVoiceAlert = async () => {
+    const next = !voiceAlert;
+    setVoiceAlert(next);
+    await unlockOrderAudio();
+  };
+
+  const handleTestDineInSound = async () => {
+    await unlockOrderAudio();
+    await triggerOrderAlert(
+      { orderType: 'Dine-In (Table 2)', customerName: 'Test Guest', insideBillMart: null },
+      { voiceEnabled: voiceAlert, toneId: DEFAULT_DINE_IN_SOUND_TONE }
+    );
+  };
+
+  const handleTestOutsideSound = async () => {
+    await unlockOrderAudio();
+    await triggerOrderAlert(
+      { orderType: 'Takeaway', customerName: 'Test Guest', insideBillMart: false },
+      { voiceEnabled: voiceAlert, toneId: DEFAULT_OUTSIDE_SOUND_TONE }
+    );
+  };
 
   const handleToggleSettingFlag = async (field, nextValue, noticeMsg, errorFallback) => {
     if (togglingField) return;
@@ -1023,6 +1171,78 @@ export default function AdminDashboard() {
             </div>
           )}
 
+          {/* New Order Live Ringing Banner */}
+          {ringingOrderIds.length > 0 && (() => {
+            const isOutside = isOutsideCafeOrder(latestRingingOrder);
+            return (
+              <div
+                className={`animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs shadow-xs ${
+                  isOutside
+                    ? 'border-amber-300 bg-amber-50 text-amber-950'
+                    : 'border-[#F4D3C4] bg-[#FDF3EE] text-[#7D3115]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
+                      isOutside ? 'bg-amber-600' : 'bg-[#B85028]'
+                    }`}
+                  >
+                    <Bell className="h-3.5 w-3.5 animate-bounce" />
+                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold">
+                        {ringingOrderIds.length} New Order
+                        {ringingOrderIds.length > 1 ? 's' : ''} Waiting!
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isOutside
+                            ? 'bg-amber-200/80 text-amber-950'
+                            : 'bg-[#FCE7DD] text-[#9F421E]'
+                        }`}
+                      >
+                        {isOutside ? 'Outside Café' : 'In Café / Dine-In'}
+                      </span>
+                    </div>
+                    <p
+                      className={`text-[11px] ${
+                        isOutside ? 'text-amber-800' : 'text-[#9F421E]'
+                      }`}
+                    >
+                      {latestRingingOrder?.orderId ? `${latestRingingOrder.orderId} • ` : ''}
+                      Tap Start Preparing in Orders to accept and stop the ring.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {activeTab !== 'orders' && (
+                    <button
+                      type="button"
+                      onClick={() => navigateAdmin({ tab: 'orders' })}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold text-white transition ${
+                        isOutside
+                          ? 'bg-amber-600 hover:bg-amber-700'
+                          : 'bg-[#B85028] hover:bg-[#9F421E]'
+                      }`}
+                    >
+                      View Orders
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setRingingOrderIds([])}
+                    className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                  >
+                    <BellOff className="h-3.5 w-3.5" />
+                    Mute Ring
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Status Toast */}
           {statusNotice && (
             <div className="animate-fade-in flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-xs">
@@ -1657,7 +1877,13 @@ export default function AdminDashboard() {
                 ordersError={ordersError}
                 currency={currency}
                 soundEnabled={orderSound}
-                onToggleSound={() => setOrderSound((v) => !v)}
+                repeatEnabled={repeatRing}
+                voiceEnabled={voiceAlert}
+                onToggleSound={handleToggleOrderSound}
+                onToggleRepeat={handleToggleRepeatRing}
+                onToggleVoice={handleToggleVoiceAlert}
+                onTestDineInSound={handleTestDineInSound}
+                onTestOutsideSound={handleTestOutsideSound}
                 onUpdateStatus={handleUpdateOrderStatus}
                 onDeleteOrder={handleDeleteOrder}
                 onBack={handleGoBack}
