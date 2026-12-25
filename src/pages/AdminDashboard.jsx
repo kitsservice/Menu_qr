@@ -38,6 +38,7 @@ import {
   Store,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react';
 import { getFirebaseAuth, isFirebaseConfigured } from '../lib/firebase';
 import { useMenuData } from '../hooks/useMenuData';
@@ -381,7 +382,7 @@ export default function AdminDashboard() {
     clearTimeout(noticeTimerRef.current);
     setErrorNotice('');
     setStatusNotice(msg);
-    noticeTimerRef.current = setTimeout(() => setStatusNotice(''), 2800);
+    noticeTimerRef.current = setTimeout(() => setStatusNotice(''), 3500);
   };
 
   const showError = (err, fallback) => {
@@ -505,17 +506,21 @@ export default function AdminDashboard() {
     } else {
       setRingingOrderIds([]);
     }
+    flashNotice(`Order sound turned ${next ? 'ON' : 'OFF'}.`);
   };
 
   const handleToggleRepeatRing = async () => {
+    const next = !repeatRing;
     await unlockOrderAudio();
-    setRepeatRing((v) => !v);
+    setRepeatRing(next);
+    flashNotice(`Repeat ring turned ${next ? 'ON' : 'OFF'}.`);
   };
 
   const handleToggleVoiceAlert = async () => {
     const next = !voiceAlert;
     setVoiceAlert(next);
     await unlockOrderAudio();
+    flashNotice(`Voice hint turned ${next ? 'ON' : 'OFF'}.`);
   };
 
   const handleToggleDesktopAlerts = async () => {
@@ -1216,13 +1221,13 @@ export default function AdminDashboard() {
 
         {/* Main Workspace Container */}
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-3.5 pb-24 pt-4 sm:space-y-6 sm:px-6 sm:py-6 lg:pb-8">
-          {/* Error Banner */}
-          {(errorNotice || loadError) && (
+          {/* Initial Load Error Banner */}
+          {loadError && (
             <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <div className="space-y-1">
-                <p className="font-bold">{errorNotice || loadError}</p>
-                {String(errorNotice || loadError)
+                <p className="font-bold">{loadError}</p>
+                {String(loadError)
                   .toLowerCase()
                   .includes('permission') && (
                   <p className="text-rose-800">
@@ -1232,88 +1237,6 @@ export default function AdminDashboard() {
                   </p>
                 )}
               </div>
-            </div>
-          )}
-
-          {/* New Order Live Ringing Banner */}
-          {ringingOrderIds.length > 0 && (() => {
-            const isOutside = isOutsideCafeOrder(latestRingingOrder);
-            return (
-              <div
-                className={`animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs shadow-xs ${
-                  isOutside
-                    ? 'border-amber-300 bg-amber-50 text-amber-950'
-                    : 'border-[#F4D3C4] bg-[#FDF3EE] text-[#7D3115]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
-                      isOutside ? 'bg-amber-600' : 'bg-[#B85028]'
-                    }`}
-                  >
-                    <Bell className="h-3.5 w-3.5 animate-bounce" />
-                  </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-bold">
-                        {ringingOrderIds.length} New Order
-                        {ringingOrderIds.length > 1 ? 's' : ''} Waiting!
-                      </p>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          isOutside
-                            ? 'bg-amber-200/80 text-amber-950'
-                            : 'bg-[#FCE7DD] text-[#9F421E]'
-                        }`}
-                      >
-                        {isOutside ? 'Outside Café' : 'In Café / Dine-In'}
-                      </span>
-                    </div>
-                    <p
-                      className={`text-[11px] ${
-                        isOutside ? 'text-amber-800' : 'text-[#9F421E]'
-                      }`}
-                    >
-                      {latestRingingOrder?.orderId ? `${latestRingingOrder.orderId} • ` : ''}
-                      Tap Start Preparing in Orders to accept and stop the ring.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {activeTab !== 'orders' && (
-                    <button
-                      type="button"
-                      onClick={() => navigateAdmin({ tab: 'orders' })}
-                      className={`rounded-xl px-3 py-1.5 text-xs font-semibold text-white transition ${
-                        isOutside
-                          ? 'bg-amber-600 hover:bg-amber-700'
-                          : 'bg-[#B85028] hover:bg-[#9F421E]'
-                      }`}
-                    >
-                      View Orders
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRingingOrderIds([])}
-                    className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-                  >
-                    <BellOff className="h-3.5 w-3.5" />
-                    Mute Ring
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* Status Toast */}
-          {statusNotice && (
-            <div className="animate-fade-in flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900 shadow-xs">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2E5A44] text-white">
-                <Check className="h-3 w-3" />
-              </span>
-              {statusNotice}
             </div>
           )}
 
@@ -2899,9 +2822,17 @@ export default function AdminDashboard() {
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#B85028] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#9F421E] sm:w-auto"
+                  className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition sm:w-auto ${
+                    settingsSaved
+                      ? 'bg-[#2E5A44] hover:bg-[#244735]'
+                      : 'bg-[#B85028] hover:bg-[#9F421E]'
+                  }`}
                 >
-                  <Save className="h-4 w-4" />
+                  {settingsSaved ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
                   {settingsSaved ? 'Settings Saved!' : 'Save All Settings'}
                 </button>
               </div>
@@ -2926,6 +2857,125 @@ export default function AdminDashboard() {
           )}
         </main>
       </div>
+
+      {/* Fixed On-Screen Notifications (always visible regardless of scroll) */}
+      {(statusNotice || errorNotice || ringingOrderIds.length > 0) && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-3 bottom-18 z-40 flex flex-col gap-2.5 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm lg:bottom-6"
+        >
+          {ringingOrderIds.length > 0 && (() => {
+            const isOutside = isOutsideCafeOrder(latestRingingOrder);
+            return (
+              <div
+                className={`pointer-events-auto animate-fade-in rounded-2xl border p-3.5 text-xs shadow-xl backdrop-blur-md ${
+                  isOutside
+                    ? 'border-amber-300 bg-amber-50/95 text-amber-950'
+                    : 'border-[#F4D3C4] bg-[#FDF3EE]/95 text-[#7D3115]'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <span
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white ${
+                      isOutside ? 'bg-amber-600' : 'bg-[#B85028]'
+                    }`}
+                  >
+                    <Bell className="h-3.5 w-3.5 animate-bounce" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-bold">
+                        {ringingOrderIds.length} New Order
+                        {ringingOrderIds.length > 1 ? 's' : ''} Waiting!
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isOutside
+                            ? 'bg-amber-200/80 text-amber-950'
+                            : 'bg-[#FCE7DD] text-[#9F421E]'
+                        }`}
+                      >
+                        {isOutside ? 'Outside Café' : 'In Café / Dine-In'}
+                      </span>
+                    </div>
+                    <p
+                      className={`mt-0.5 text-[11px] ${
+                        isOutside ? 'text-amber-800' : 'text-[#9F421E]'
+                      }`}
+                    >
+                      {latestRingingOrder?.orderId ? `${latestRingingOrder.orderId} • ` : ''}
+                      Accept in Orders to stop the ring.
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {activeTab !== 'orders' && (
+                        <button
+                          type="button"
+                          onClick={() => navigateAdmin({ tab: 'orders' })}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-semibold text-white transition ${
+                            isOutside
+                              ? 'bg-amber-600 hover:bg-amber-700'
+                              : 'bg-[#B85028] hover:bg-[#9F421E]'
+                          }`}
+                        >
+                          View Orders
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setRingingOrderIds([])}
+                        className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
+                      >
+                        <BellOff className="h-3.5 w-3.5" />
+                        Mute Ring
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {errorNotice && (
+            <div className="pointer-events-auto animate-fade-in flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50/95 px-3.5 py-3 text-xs text-rose-900 shadow-lg backdrop-blur-md">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-bold">{errorNotice}</p>
+                {String(errorNotice).toLowerCase().includes('permission') && (
+                  <p className="text-[11px] text-rose-800">
+                    Publish <code>firebase/firestore.rules</code> in Firebase Console →
+                    Firestore Database → Rules.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setErrorNotice('')}
+                className="shrink-0 rounded-lg p-1 text-rose-500 transition hover:bg-rose-100 hover:text-rose-800"
+                aria-label="Dismiss error"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {statusNotice && (
+            <div className="pointer-events-auto animate-fade-in flex items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50/95 px-3.5 py-3 text-xs font-semibold text-emerald-950 shadow-lg backdrop-blur-md">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#2E5A44] text-white">
+                <Check className="h-3 w-3" />
+              </span>
+              <span className="min-w-0 flex-1">{statusNotice}</span>
+              <button
+                type="button"
+                onClick={() => setStatusNotice('')}
+                className="shrink-0 rounded-lg p-1 text-emerald-700 transition hover:bg-emerald-100 hover:text-emerald-950"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Mobile / Tablet Fixed Bottom Navigation Bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 px-1 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-6px_20px_rgba(28,25,23,0.06)] backdrop-blur-md lg:hidden">
