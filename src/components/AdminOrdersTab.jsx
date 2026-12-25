@@ -19,7 +19,6 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { formatCurrency } from '../utils/whatsapp';
-import OrderSoundCards from './OrderSoundCards';
 
 const STATUS_CONFIG = {
   new: {
@@ -205,10 +204,6 @@ export default function AdminOrdersTab({
           <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-800">
             Desktop notifications are blocked in your browser settings. Click the lock / site-info icon next to the URL bar, set <strong>Notifications</strong> to <strong>Allow</strong>, then click <strong>Desktop Alerts</strong> again.
           </p>
-        )}
-
-        {soundEnabled && (
-          <OrderSoundCards className="border-t border-stone-100 pt-3" />
         )}
 
         <div className="flex flex-wrap gap-1.5 border-t border-stone-100 pt-3">
