@@ -16,6 +16,7 @@ import VegBadge from './VegBadge';
 import MenuImage from './MenuImage';
 import { formatCurrency } from '../utils/whatsapp';
 import { shouldContainCategoryImage } from '../utils/imageFraming';
+import { selectPairingItems } from '../utils/pairings';
 
 const DEFAULT_FOOD_PREFS = {
   placeholder: 'e.g. Extra spicy, no onion, extra cheese...',
@@ -112,22 +113,11 @@ const ItemDetailView = memo(function ItemDetailView({
     [itemNote]
   );
 
-  // Pick up to 3 pairing suggestions from other categories
-  const pairItems = useMemo(() => {
-    const others = [];
-    const preferred = [];
-    for (const other of allItems) {
-      if (
-        other.id !== item.id &&
-        other.category_id !== item.category_id &&
-        other.is_available
-      ) {
-        others.push(other);
-        if (other.is_bestseller) preferred.push(other);
-      }
-    }
-    return (preferred.length >= 3 ? preferred : others).slice(0, 3);
-  }, [allItems, item.id, item.category_id]);
+  // Pair eating items with drinking items, and drinks with eating items
+  const pairItems = useMemo(
+    () => selectPairingItems(item, allItems, categoryById, 4),
+    [item, allItems, categoryById]
+  );
 
   const toggleAddon = (idx) => {
     setSelectedAddonIdxs((prev) => {
@@ -479,7 +469,11 @@ const ItemDetailView = memo(function ItemDetailView({
                           loading="lazy"
                           decoding="async"
                           style={{ objectPosition: pairPos }}
-                          className="h-9 w-9 shrink-0 rounded-xl bg-[#F3EFE6] object-cover"
+                          className={`h-9 w-9 shrink-0 rounded-xl ${
+                            pair.image_fit === 'contain'
+                              ? 'bg-[#E6E7E9] object-contain p-0.5'
+                              : 'bg-[#F3EFE6] object-cover'
+                          }`}
                         />
                       )}
                       <div className="min-w-0">
