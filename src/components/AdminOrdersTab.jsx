@@ -4,10 +4,12 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
+  BellRing,
   CheckCircle2,
   Clock,
   ExternalLink,
   MapPin,
+  Monitor,
   Phone,
   Receipt,
   Repeat,
@@ -63,9 +65,12 @@ export default function AdminOrdersTab({
   soundEnabled,
   repeatEnabled,
   voiceEnabled,
+  desktopAlertsEnabled,
+  notificationPermission,
   onToggleSound,
   onToggleRepeat,
   onToggleVoice,
+  onToggleDesktopAlerts,
   onUpdateStatus,
   onDeleteOrder,
   onBack,
@@ -166,8 +171,40 @@ export default function AdminOrdersTab({
                 </button>
               </>
             )}
+
+            {notificationPermission !== 'unsupported' && (
+              <button
+                type="button"
+                onClick={onToggleDesktopAlerts}
+                title="Show native Windows/macOS desktop popup notifications even when the browser is minimized"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                  desktopAlertsEnabled && notificationPermission === 'granted'
+                    ? 'border-[#C8DFCE] bg-[#EEF5F0] text-[#2E5A44]'
+                    : notificationPermission === 'denied'
+                      ? 'border-rose-200 bg-rose-50 text-rose-700'
+                      : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {desktopAlertsEnabled && notificationPermission === 'granted' ? (
+                  <BellRing className="h-3.5 w-3.5" />
+                ) : (
+                  <Monitor className="h-3.5 w-3.5" />
+                )}
+                {desktopAlertsEnabled && notificationPermission === 'granted'
+                  ? 'Desktop Alerts: ON'
+                  : notificationPermission === 'denied'
+                    ? 'Desktop Alerts: Blocked'
+                    : 'Desktop Alerts: OFF'}
+              </button>
+            )}
           </div>
         </div>
+
+        {notificationPermission === 'denied' && (
+          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-800">
+            Desktop notifications are blocked in your browser settings. Click the lock / site-info icon next to the URL bar, set <strong>Notifications</strong> to <strong>Allow</strong>, then click <strong>Desktop Alerts</strong> again.
+          </p>
+        )}
 
         {soundEnabled && (
           <div className="grid gap-2.5 border-t border-stone-100 pt-3 sm:grid-cols-2">

@@ -187,3 +187,127 @@ export async function triggerOrderAlert(
   }
   return played;
 }
+
+export function isBrowserNotificationSupported() {
+  return typeof window !== 'undefined' && 'Notification' in window;
+}
+
+export function getNotificationPermission() {
+  if (!isBrowserNotificationSupported()) return 'unsupported';
+  return window.Notification.permission;
+}
+
+/**
+ * Requests browser notification permission from a user interaction.
+ */
+export async function requestNotificationPermission() {
+  if (!isBrowserNotificationSupported()) return 'unsupported';
+  try {
+    return await window.Notification.requestPermission();
+  } catch {
+    return window.Notification.permission || 'default';
+  }
+}
+
+function buildOrderNotificationContent(order, { cafeName = '', currency = '₹' } = {}) {
+  const outside = isOutsideCafeOrder(order);
+  const tableMatch = String(order?.orderType || '').match(/table\s+([^)]+)/i);
+  const tableLabel = tableMatch?.[1]?.trim().replace(/^table\s+/i, '');
+
+  let title;
+  if (outside) {
+    title = 'New Outside Takeaway Order';
+  } else if (tableLabel) {
+    title = `New Dine-In Order (Table ${tableLabel})`;
+  } else if (order?.insideBillMart === true) {
+    title = 'New Inside Premises Order';
+  } else {
+    title = 'New Dine-In Order';
+  }
+
+  if (cafeName) {
+    title = `${title} • ${cafeName}`;
+  }
+
+  const parts = [];
+  if (order?.orderId) parts.push(order.orderId);
+  if (order?.customerName?.trim()) parts.push(order.customerName.trim());
+  if (Number(order?.total) > 0) parts.push(`${currency}${Number(order.total)}`);
+
+  const itemsText = Array.isArray(order?.items)
+    ? order.items
+        .slice(0, 3)
+        .map((i) => `${i.quantity}x ${i.name}`)
+        .join(', ')
+    : '';
+  const locationText =
+    outside && order?.customerLocation?.trim()
+      ? `Location: ${order.customerLocation.trim()}`
+      : '';
+
+  const lines = [parts.join(' • '), itemsText, locationText].filter(Boolean);
+  return {
+    title,
+    body: lines.join('\n') || 'Tap to view order details in Admin.',
+  };
+}
+
+/**
+ * Displays a confirmation notification when desktop alerts are enabled.
+ */
+export function showAlertsEnabledNotification(cafeName = '') {
+  if (!isBrowserNotificationSupported() || window.Notification.permission !== 'granted') {
+    return null;
+  }
+  try {
+    const title = cafeName
+      ? `Desktop Alerts Enabled • ${cafeName}`
+      : 'Desktop Alerts Enabled';
+    return new window.Notification(title, {
+      body: 'Live Dine-In and Outside Takeaway order notifications will appear here.',
+      icon: '/favicon.png',
+      badge: '/favicon-32x32.png',
+      tag: 'rcx-alerts-enabled',
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Displays a native browser/OS desktop notification for an incoming order.
+ */
+export function showOrderNotification(
+  order,
+  { cafeName = '', currency = '₹', onClick } = {}
+) {
+  if (!isBrowserNotificationSupported() || window.Notification.permission !== 'granted') {
+    return null;
+  }
+
+  try {
+    const { title, body } = buildOrderNotificationContent(order, { cafeName, currency });
+    const notification = new window.Notification(title, {
+      body,
+      icon: '/favicon.png',
+      badge: '/favicon-32x32.png',
+      tag: order?.id ? `rcx-order-${order.id}` : 'rcx-order-alert',
+      renotify: true,
+      requireInteraction: true,
+    });
+
+    notification.onclick = () => {
+      try {
+        window.focus();
+      } catch {
+        // ignore focus restrictions
+      }
+      notification.close();
+      onClick?.();
+    };
+
+    return notification;
+  } catch {
+    return null;
+  }
+}

@@ -62,9 +62,14 @@ import { shouldContainCategoryImage } from '../utils/imageFraming';
 import {
   DEFAULT_DINE_IN_SOUND_TONE,
   DEFAULT_OUTSIDE_SOUND_TONE,
+  getNotificationPermission,
   getToneForOrder,
+  isBrowserNotificationSupported,
   isOutsideCafeOrder,
   playOrderBell,
+  requestNotificationPermission,
+  showAlertsEnabledNotification,
+  showOrderNotification,
   triggerOrderAlert,
   unlockOrderAudio,
 } from '../utils/orderAlert';
@@ -176,13 +181,26 @@ export default function AdminDashboard() {
   const [voiceAlert, setVoiceAlert] = useState(() =>
     readStoredFlag('cafe_qr_admin_voice_alert', true)
   );
+  const [notificationPermission, setNotificationPermission] = useState(() =>
+    getNotificationPermission()
+  );
+  const [desktopAlerts, setDesktopAlerts] = useState(() =>
+    getNotificationPermission() === 'granted' &&
+    readStoredFlag('cafe_qr_admin_desktop_alerts', true)
+  );
   const [ringingOrderIds, setRingingOrderIds] = useState([]);
   const orderSoundRef = useRef(orderSound);
   const voiceAlertRef = useRef(voiceAlert);
+  const desktopAlertsRef = useRef(desktopAlerts);
+  const settingsRef = useRef(settings);
   const ordersReadyRef = useRef(false);
   const seenOrderIdsRef = useRef(new Set());
   const noticeTimerRef = useRef(null);
   const savedTimerRef = useRef(null);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   useEffect(() => {
     orderSoundRef.current = orderSound;
@@ -197,6 +215,27 @@ export default function AdminDashboard() {
     voiceAlertRef.current = voiceAlert;
     writeStoredFlag('cafe_qr_admin_voice_alert', voiceAlert);
   }, [voiceAlert]);
+
+  useEffect(() => {
+    desktopAlertsRef.current = desktopAlerts;
+    writeStoredFlag('cafe_qr_admin_desktop_alerts', desktopAlerts);
+  }, [desktopAlerts]);
+
+  useEffect(() => {
+    const syncPermission = () => {
+      const perm = getNotificationPermission();
+      setNotificationPermission(perm);
+      if (perm !== 'granted') {
+        setDesktopAlerts(false);
+      }
+    };
+    window.addEventListener('focus', syncPermission);
+    document.addEventListener('visibilitychange', syncPermission);
+    return () => {
+      window.removeEventListener('focus', syncPermission);
+      document.removeEventListener('visibilitychange', syncPermission);
+    };
+  }, []);
 
   useEffect(() => {
     const handleUnlock = () => {
@@ -294,6 +333,13 @@ export default function AdminDashboard() {
             triggerOrderAlert(latestOrder, {
               voiceEnabled: voiceAlertRef.current,
               toneId: getToneForOrder(latestOrder),
+            });
+          }
+          if (desktopAlertsRef.current && getNotificationPermission() === 'granted') {
+            showOrderNotification(latestOrder, {
+              cafeName: settingsRef.current?.cafe_name || '',
+              currency: settingsRef.current?.currency_symbol || '₹',
+              onClick: () => setActiveTab('orders'),
             });
           }
           flashNotice(
@@ -469,6 +515,39 @@ export default function AdminDashboard() {
     const next = !voiceAlert;
     setVoiceAlert(next);
     await unlockOrderAudio();
+  };
+
+  const handleToggleDesktopAlerts = async () => {
+    if (!isBrowserNotificationSupported()) {
+      showError(null, 'Browser desktop notifications are not supported on this browser.');
+      return;
+    }
+
+    if (desktopAlerts) {
+      setDesktopAlerts(false);
+      flashNotice('Desktop popup notifications turned OFF.');
+      return;
+    }
+
+    const perm = await requestNotificationPermission();
+    setNotificationPermission(perm);
+
+    if (perm === 'granted') {
+      setDesktopAlerts(true);
+      showAlertsEnabledNotification(settings.cafe_name || '');
+      flashNotice('Desktop popup notifications enabled!');
+      return;
+    }
+
+    setDesktopAlerts(false);
+    if (perm === 'denied') {
+      showError(
+        null,
+        'Notifications are blocked by your browser. Click the site info/lock icon in the address bar and allow Notifications.'
+      );
+    } else {
+      flashNotice('Notification permission was dismissed.');
+    }
   };
 
   const handleToggleSettingFlag = async (field, nextValue, noticeMsg, errorFallback) => {
@@ -1863,9 +1942,12 @@ export default function AdminDashboard() {
                 soundEnabled={orderSound}
                 repeatEnabled={repeatRing}
                 voiceEnabled={voiceAlert}
+                desktopAlertsEnabled={desktopAlerts}
+                notificationPermission={notificationPermission}
                 onToggleSound={handleToggleOrderSound}
                 onToggleRepeat={handleToggleRepeatRing}
                 onToggleVoice={handleToggleVoiceAlert}
+                onToggleDesktopAlerts={handleToggleDesktopAlerts}
                 onUpdateStatus={handleUpdateOrderStatus}
                 onDeleteOrder={handleDeleteOrder}
                 onBack={handleGoBack}
