@@ -56,6 +56,7 @@ import {
 import VegBadge from '../components/VegBadge';
 import MenuImage from '../components/MenuImage';
 import { formatCurrency } from '../utils/whatsapp';
+import { shouldContainCategoryImage } from '../utils/imageFraming';
 
 const AdminItemModal = lazy(() => import('../components/AdminItemModal'));
 const AdminOrdersTab = lazy(() => import('../components/AdminOrdersTab'));
@@ -144,6 +145,7 @@ export default function AdminDashboard() {
   // Category form state
   const [newCatName, setNewCatName] = useState('');
   const [newCatImage, setNewCatImage] = useState('');
+  const [newCatImageFit, setNewCatImageFit] = useState('');
   const [editingCat, setEditingCat] = useState(null);
   const [catBusy, setCatBusy] = useState(false);
   const [catUploadingTarget, setCatUploadingTarget] = useState(''); // '' | 'new' | 'edit'
@@ -458,11 +460,13 @@ export default function AdminDashboard() {
       await saveCategory({
         name: newCatName.trim(),
         image_url: newCatImage.trim(),
+        image_fit: newCatImageFit,
         sort_order: categories.length + 1,
         is_active: true,
       });
       setNewCatName('');
       setNewCatImage('');
+      setNewCatImageFit('');
       flashNotice('Category added.');
     } catch (err) {
       showError(err, 'Failed to add category.');
@@ -1708,9 +1712,27 @@ export default function AdminDashboard() {
                         <img
                           src={newCatImage}
                           alt="Category preview"
-                          className="h-10 w-10 rounded-lg bg-stone-100 object-cover ring-1 ring-stone-200"
+                          className={`h-10 w-10 rounded-lg ring-1 ring-stone-200 ${
+                            shouldContainCategoryImage({
+                              name: newCatName,
+                              image_url: newCatImage,
+                              image_fit: newCatImageFit,
+                            })
+                              ? 'bg-[#141210] object-contain p-0.5'
+                              : 'bg-stone-100 object-cover'
+                          }`}
                         />
                       )}
+                      <select
+                        value={newCatImageFit}
+                        onChange={(e) => setNewCatImageFit(e.target.value)}
+                        aria-label="Category photo framing"
+                        className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 outline-none focus:border-[#B85028] focus:bg-white"
+                      >
+                        <option value="">Framing: Auto (Smart Fit)</option>
+                        <option value="cover">Fill Card (Cover)</option>
+                        <option value="contain">Fit Whole Image (Contain)</option>
+                      </select>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100">
                         <ImagePlus className="h-3.5 w-3.5 text-[#B85028]" />
                         {catUploadingTarget === 'new' ? 'Uploading...' : 'Upload Photo'}
@@ -1796,9 +1818,28 @@ export default function AdminDashboard() {
                             <img
                               src={editingCat.image_url}
                               alt="Category preview"
-                              className="h-10 w-10 rounded-lg bg-stone-100 object-cover ring-1 ring-stone-200"
+                              className={`h-10 w-10 rounded-lg ring-1 ring-stone-200 ${
+                                shouldContainCategoryImage(editingCat)
+                                  ? 'bg-[#141210] object-contain p-0.5'
+                                  : 'bg-stone-100 object-cover'
+                              }`}
                             />
                           )}
+                          <select
+                            value={editingCat.image_fit || ''}
+                            onChange={(e) =>
+                              setEditingCat({
+                                ...editingCat,
+                                image_fit: e.target.value,
+                              })
+                            }
+                            aria-label="Category photo framing"
+                            className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 outline-none focus:border-[#B85028] focus:bg-white"
+                          >
+                            <option value="">Framing: Auto (Smart Fit)</option>
+                            <option value="cover">Fill Card (Cover)</option>
+                            <option value="contain">Fit Whole Image (Contain)</option>
+                          </select>
                           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100">
                             <ImagePlus className="h-3.5 w-3.5 text-[#B85028]" />
                             {catUploadingTarget === 'edit' ? 'Uploading...' : 'Upload Photo'}
@@ -1865,7 +1906,11 @@ export default function AdminDashboard() {
                             style={{
                               objectPosition: cat.image_position || 'center',
                             }}
-                            className="h-12 w-12 shrink-0 rounded-xl bg-stone-100 object-cover ring-1 ring-stone-200"
+                            className={`h-12 w-12 shrink-0 rounded-xl ring-1 ring-stone-200 ${
+                              shouldContainCategoryImage(cat)
+                                ? 'bg-[#141210] object-contain p-0.5'
+                                : 'bg-stone-100 object-cover'
+                            }`}
                           />
                         ) : (
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-400">

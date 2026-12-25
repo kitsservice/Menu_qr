@@ -85,6 +85,7 @@ function mapCategoryDoc(docSnap) {
     ...data,
     image_url: data.image_url || fallback?.image_url || '',
     image_position: data.image_position || fallback?.image_position || 'center',
+    image_fit: data.image_fit || fallback?.image_fit || '',
   };
 }
 
@@ -221,9 +222,17 @@ export async function updateSettings(nextSettings) {
 }
 
 export async function saveCategory(category) {
+  const imageFit =
+    category.image_fit === 'contain' || category.image_fit === 'cover'
+      ? category.image_fit
+      : '';
   const payload = {
     name: category.name.trim(),
     image_url: (category.image_url || '').trim(),
+    image_fit: imageFit,
+    ...(category.image_position
+      ? { image_position: String(category.image_position).trim() }
+      : {}),
     sort_order: Number(category.sort_order ?? 0),
     is_active: category.is_active ?? true,
   };

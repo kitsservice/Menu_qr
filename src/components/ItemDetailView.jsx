@@ -15,6 +15,7 @@ import {
 import VegBadge from './VegBadge';
 import MenuImage from './MenuImage';
 import { formatCurrency } from '../utils/whatsapp';
+import { shouldContainCategoryImage } from '../utils/imageFraming';
 
 const DEFAULT_FOOD_PREFS = {
   placeholder: 'e.g. Extra spicy, no onion, extra cheese...',
@@ -165,8 +166,7 @@ const ItemDetailView = memo(function ItemDetailView({
   const heroImage = item.image_url || fallbackImage;
   const naturalRatio =
     loadedHero && loadedHero.src === heroImage ? loadedHero.ratio : null;
-  const categoryName =
-    categoryById?.get(item.category_id)?.name?.trim().toLowerCase() || '';
+  const categoryName = category?.name?.trim().toLowerCase() || '';
   const isColdDrink =
     categoryName === 'cold drink' ||
     categoryName === 'cold drinks' ||
@@ -188,11 +188,16 @@ const ItemDetailView = memo(function ItemDetailView({
           categoryName === 'dessert shake' ||
           categoryName === 'cold coffee' ||
           isAutoPortrait)));
+  const fallbackCategoryContain =
+    !item.image_url &&
+    Boolean(fallbackImage) &&
+    shouldContainCategoryImage({ ...category, image_url: fallbackImage });
   const isContainHero =
-    Boolean(item.image_url) &&
-    (item.image_fit === 'contain' ||
-      (isColdDrink && !hasExplicitLandscape) ||
-      (isAutoPortrait && naturalRatio < 0.85));
+    fallbackCategoryContain ||
+    (Boolean(item.image_url) &&
+      (item.image_fit === 'contain' ||
+        (isColdDrink && !hasExplicitLandscape) ||
+        (isAutoPortrait && naturalRatio < 0.85)));
   const prefConfig = useMemo(
     () => getPreferenceConfig(categoryName, item.name || ''),
     [categoryName, item.name]

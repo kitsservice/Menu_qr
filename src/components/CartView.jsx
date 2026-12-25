@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import MenuImage from './MenuImage';
 import { formatCurrency } from '../utils/whatsapp';
+import { shouldContainCategoryImage } from '../utils/imageFraming';
 
 const CartView = memo(function CartView({
   cart,
@@ -159,7 +160,8 @@ const CartView = memo(function CartView({
               const thumbUrl = entry.item.image_url || cat?.image_url || '';
               const thumbPos =
                 entry.item.image_position || cat?.image_position || 'center';
-              const thumbFit = entry.item.image_url ? entry.item.image_fit : cat?.image_fit;
+              const catFallbackFit = shouldContainCategoryImage(cat) ? 'contain' : 'cover';
+              const thumbFit = entry.item.image_url ? entry.item.image_fit : catFallbackFit;
 
               return (
                 <div

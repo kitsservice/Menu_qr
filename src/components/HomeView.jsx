@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { ArrowRight, Clock, RotateCcw, ShoppingCart, X } from 'lucide-react';
 import MiniCartBar from './MiniCartBar';
 import { formatCurrency } from '../utils/whatsapp';
+import { shouldContainCategoryImage } from '../utils/imageFraming';
 
 const HomeView = memo(function HomeView({
   settings,
@@ -18,6 +19,14 @@ const HomeView = memo(function HomeView({
   onDismissRecentOrder,
 }) {
   const [logoFailed, setLogoFailed] = useState(false);
+  const [imageRatios, setImageRatios] = useState({});
+
+  const handleCategoryImageLoad = (catId, e) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    setImageRatios((prev) => (prev[catId] === ratio ? prev : { ...prev, [catId]: ratio }));
+  };
 
   const activeCategories = useMemo(
     () => categories.filter((c) => c.is_active !== false),
@@ -209,30 +218,66 @@ const HomeView = memo(function HomeView({
         <div className="grid grid-cols-2 gap-3.5">
           {activeCategories.map((cat) => {
             const count = itemCountByCategory.get(cat.id) || 0;
+            const useContain = shouldContainCategoryImage(cat, imageRatios[cat.id]);
+
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className="group relative h-40 overflow-hidden rounded-[22px] border border-white bg-white text-left shadow-[0_8px_20px_rgba(31,29,26,0.08)] ring-1 ring-[#E7E2D9] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(31,29,26,0.14)] active:scale-[0.98]"
+                className={`group relative h-40 overflow-hidden rounded-[22px] border border-white text-left shadow-[0_8px_20px_rgba(31,29,26,0.08)] ring-1 ring-[#E7E2D9] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(31,29,26,0.14)] active:scale-[0.98] ${
+                  useContain ? 'bg-[#141210]' : 'bg-white'
+                }`}
               >
                 {cat.image_url ? (
-                  <img
-                    src={cat.image_url}
-                    alt={cat.name}
-                    loading="lazy"
-                    decoding="async"
-                    style={{ objectPosition: cat.image_position || 'center' }}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-108"
-                  />
+                  useContain ? (
+                    <>
+                      <img
+                        src={cat.image_url}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        decoding="async"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-2xl"
+                      />
+                      <div
+                        className={`absolute inset-x-2 top-2 z-[1] flex items-center justify-center overflow-hidden ${
+                          count > 0 ? 'bottom-15' : 'bottom-12'
+                        }`}
+                      >
+                        <img
+                          src={cat.image_url}
+                          alt={cat.name}
+                          loading="lazy"
+                          decoding="async"
+                          onLoad={(e) => handleCategoryImageLoad(cat.id, e)}
+                          className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <img
+                      src={cat.image_url}
+                      alt={cat.name}
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={(e) => handleCategoryImageLoad(cat.id, e)}
+                      style={{ objectPosition: cat.image_position || 'center' }}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-108"
+                    />
+                  )
                 ) : (
                   <div className="h-full w-full bg-gradient-to-br from-[#3A352F] to-[#1F1D1A]" />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1F1D1A]/85 via-transparent to-transparent" />
+                <div
+                  className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1F1D1A]/85 via-transparent to-transparent ${
+                    useContain ? 'z-[1]' : ''
+                  }`}
+                />
 
                 {/* Clean Frosted Charcoal Pill Bar */}
-                <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1.5 rounded-2xl border border-white/20 bg-[#1F1D1A]/75 px-2.5 py-2 text-white backdrop-blur-md">
+                <div className="absolute inset-x-2 bottom-2 z-[2] flex items-center justify-between gap-1.5 rounded-2xl border border-white/20 bg-[#1F1D1A]/75 px-2.5 py-2 text-white backdrop-blur-md">
                   <div className="min-w-0">
                     <span className="block truncate text-[13px] font-bold leading-tight tracking-normal">
                       {cat.name}
